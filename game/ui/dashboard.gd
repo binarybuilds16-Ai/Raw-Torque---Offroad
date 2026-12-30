@@ -49,7 +49,7 @@ static func menu(app, ui):
 		text(ui, x + 53, 56, "BINARY BUILDS", 23, WHITE, true)
 		text(ui, end - 824, 56, "LV %d    /    %d COINS" % [app.Economy.level(p), p.credits], 21, GOLD)
 		tile(ui, "store", Rect2(end - 630, 21, 164, 53), "REWARDS", "", true)
-		if OS.is_debug_build(): tile(ui, "account", Rect2(end - 456, 21, 180, 53), "ACCOUNT")
+		if app.account.enabled(): tile(ui, "account", Rect2(end - 456, 21, 180, 53), "ACCOUNT")
 		tile(ui, "settings", Rect2(end - 149, 21, 149, 53), "SETTINGS")
 		tile(ui, "guide", Rect2(end - 266, 21, 108, 53), "GUIDE")
 		text(ui, x, y + 177, "RAW TORQUE", 90, WHITE, true)
@@ -169,7 +169,7 @@ static func store(app, ui):
 		i += 1
 	text(ui, x, y + 552, app.store_note if app.store_note != "" else "Earn coins by discovering stops and finishing contracts.", 24)
 	tile(ui, "back", Rect2(x, y + 582, 165, 63), "BACK")
-	if OS.is_debug_build(): tile(ui, "account", Rect2(x + 185, y + 582, 288, 63), "TEST COINS  /  ACCOUNT")
+	if app.account.enabled(): tile(ui, "account", Rect2(x + 185, y + 582, 288, 63), "TEST COINS  /  ACCOUNT")
 	if app.selection != "":
 		var offer = eco.ITEMS[app.selection]
 		tile(ui, "confirm", Rect2(x + col + 32, y + 582, col, 63), "BUY " + offer[0].to_upper() + "   /   %d COINS" % offer[2], "", true)

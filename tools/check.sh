@@ -2,12 +2,18 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
-export XDG_DATA_HOME="$(mktemp -d)"
-godot --headless --path game --fixed-fps 60 --quit-after 2600 --script res://tests/recovery.gd >build/test.log 2>&1
-head -40 build/test.log
-if grep -q 'ERROR:' build/test.log; then exit 1; fi
-grep -q 'RECOVERY PASSED' build/test.log
-godot --headless --path game --fixed-fps 60 --quit-after 300 --script res://tests/layout.gd >build/layout.log 2>&1
-head -40 build/layout.log
-if grep -q 'ERROR:' build/layout.log; then exit 1; fi
-grep -q 'LAYOUT PASSED' build/layout.log
+test_home=$(mktemp -d)
+trap 'rm -rf -- "$test_home"' EXIT
+export XDG_DATA_HOME="$test_home"
+check_suite() {
+    log="build/$1.log"
+    if ! godot --headless --path game --fixed-fps 60 --quit-after "$2" --script "res://tests/$1.gd" >"$log" 2>&1 ||
+       grep -q 'ERROR:' "$log" || ! grep -qx "$3 PASSED" "$log"; then
+        tail -60 "$log"
+        exit 1
+    fi
+    cat "$log"
+}
+check_suite progression 100 PROGRESSION
+check_suite recovery 2600 RECOVERY
+check_suite layout 300 LAYOUT

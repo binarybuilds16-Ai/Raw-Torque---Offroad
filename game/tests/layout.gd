@@ -11,11 +11,12 @@ func run():
 	hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	for size in [Vector2(1280,720),Vector2(1600,720),Vector2(1280,960)]:
 		hud.size = size
-		for screen in ["home","garage","settings","pause","missions","map","career",""]:
+		for screen in ["home","garage","settings","pause","missions","map","career","store","guide","results",""]:
 			app.show_screen(screen)
 			await process_frame
 			await process_frame
 			assert(hud.zones.size()>0,screen)
+			assert(not hud.zones.has("account"))
 			var bounds := Rect2(Vector2.ZERO,size)
 			for id in hud.zones:
 				var rect: Rect2 = hud.zones[id]

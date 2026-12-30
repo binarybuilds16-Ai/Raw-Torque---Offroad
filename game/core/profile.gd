@@ -19,6 +19,7 @@ func valid(p) -> bool:
 		elif typeof(p[k]) != typeof(DEFAULT[k]): return false
 	for pair in [["fps", 2], ["scale", 3], ["lights", 2], ["weather", 2], ["follow", 2], ["vehicle", 3], ["light", 2], ["graphics", 5], ["steering", 2], ["sensitivity", 2], ["layout", 2], ["paint", 6]]:
 		if p[pair[0]] > pair[1]: return false
+	if p.reduced_motion and p.blur: return false
 	if p.paid_level < 1 or p.paid_level > Economy.level(p): return false
 	for field in ["owned", "claimed"]:
 		var visited: = {}
@@ -98,7 +99,7 @@ func restore():
 		warning = "Save unavailable • read-only session"
 
 func commit(candidate: Dictionary) -> bool:
-	if blocked or not valid(candidate): return false
+	if blocked or generation >= 2147483647 or not valid(candidate): return false
 	var dest: = prefix + "." + str((generation + 1) % 2)
 	var tmp: = dest + ".tmp"
 	var f: = FileAccess.open(tmp, FileAccess.WRITE)
@@ -109,5 +110,6 @@ func commit(candidate: Dictionary) -> bool:
 	if read(tmp).get("generation") != generation + 1: return false
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(dest)) != OK: return false
 	generation += 1
-	data = candidate
+	data = candidate.duplicate(true)
+	warning = ""
 	return true

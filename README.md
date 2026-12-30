@@ -2,9 +2,15 @@
 
 **Beyond Roads. Beyond Limits.** A Binary Builds Android game.
 
-The primary project is the game recovered from the verified v0.4.0 Android debug build. Open game/project.godot in Godot 4.7.2 stable, Compatibility renderer, Jolt Physics. Import once with `godot --headless --editor --path game --import` and run `tools/check.sh` on Linux. The check uses isolated player data. Start with `godot --path game` or use `godot --path game -- --lab` for the original physics lab.
+The primary project is the game recovered from the verified v0.4.0 Android debug build. Open game/project.godot in Godot 4.8 stable, Compatibility renderer, Jolt Physics. Import once with `godot --headless --editor --path game --import` and run `tools/check.sh` on Linux. The check uses isolated player data. Start with `godot --path game` or use `godot --path game -- --lab` for the original physics lab.
 
 See [recovery notes](docs/RECOVERY.md) for scope, provenance and limitations. The separate [lighting prototype](archive/lighting-lab/prototype/) is preserved for comparison. It is unrelated to player progression.
+
+## Android preview 0.6.1
+
+[Download the current ARM64 APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.6.1.apk) · [SHA-256](archive/android/SHA256SUMS) · [Audit and build instructions](docs/AUDIT.md)
+
+This offline preview updates 0.5.0 and 0.6.0. Install over the existing preview to retain progress. Keep the original 0.4.0 separate. Back on Android Home exits the game. The account prototype is disabled on Android. Garage service now requires a successful save.
 
 ## Android preview 0.6.0
 
@@ -20,7 +26,7 @@ In Garage, drag the vehicle view or use Rotate View. Tap Light for Neutral, Ice 
 
 In Settings, try Sunset and Rain, select High or Ultra, then drive through the river on the main trail. Medium and above support optional speed blur. Use Low to keep rain without the extra camera pass. See [graphics notes](docs/GRAPHICS.md).
 
-To rebuild on Linux use matching Godot 4.7.2 templates, a local debug keystore, Android SDK Build Tools 36.0.0 and platform tools. Configure Java and Android paths in Godot editor settings, set ANDROID_HOME and run `tools/android_debug.sh` after import. Supply your own signing credentials outside Git. No release signing or store publishing is configured.
+To rebuild on Linux use matching Godot 4.8 stable templates, a local debug keystore, Android SDK Platform 36, Build Tools 36.1.0, command-line tools and platform tools. Configure Java and Android paths in Godot editor settings, set ANDROID_HOME and run `tools/android_debug.sh` after import. Supply your own signing credentials outside Git. No release signing or store publishing is configured.
 
 ![Mossgate ford in rain](docs/rain.png)
 

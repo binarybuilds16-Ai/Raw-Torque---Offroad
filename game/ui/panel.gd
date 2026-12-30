@@ -183,7 +183,7 @@ func release(id: int):
 
 func _input(e):
 	if e is InputEventScreenTouch:
-		if e.pressed: press(e.index, e.position)
+		if e.pressed and not e.canceled: press(e.index, e.position)
 		else: release(e.index)
 	elif e is InputEventScreenDrag: drag(e.index, e.position)
 	elif e is InputEventMouseButton:
@@ -193,7 +193,7 @@ func _input(e):
 		elif e.pressed and app.menu == "": camera.zoom(0.88 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.14)
 	elif e is InputEventMouseMotion: drag(-1, e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_ESCAPE: app.action("pause")
+		if e.keycode == KEY_ESCAPE: app.navigate_back()
 		elif app.menu.is_empty():
 			var keys: = {KEY_X: "descent", KEY_H: "hood", KEY_B: "lights", KEY_R: "reset", KEY_C: "camera", KEY_V: "reverse", KEY_F: "awd", KEY_L: "low", KEY_K: "lock", KEY_J: "rope", KEY_SPACE: "park", KEY_F3: "debug"}
 			if e.keycode in keys: app.action(keys[e.keycode])

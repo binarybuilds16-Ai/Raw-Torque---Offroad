@@ -96,5 +96,22 @@ func run():
 	app.action("reset")
 	app.show_screen("pause")
 	assert(paused)
+	app.car.damage = 35.
+	app.car.fuel = 4.
+	save.blocked = true
+	app.action("service")
+	assert(app.menu == "pause" and app.car.damage == 35. and app.car.fuel == 4.)
+	save.blocked = false
+	app.action("service")
+	assert(app.menu.is_empty() and app.car.damage == 0. and app.car.fuel == 65.)
+	app.career.pending = 80
+	app.career.record_ok = true
+	app.hud.fingers[2] = "gas"
+	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert(app.menu == "pause" and app.hud.fingers.is_empty())
+	assert(not app.career.record_ok and app.career.pending == 0)
+	app.show_screen("home")
+	app.navigate_back()
+	assert(app.menu == "home")
 	print("RECOVERY PASSED")
 	quit()

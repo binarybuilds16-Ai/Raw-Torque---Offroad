@@ -103,6 +103,13 @@ func notify(msg):
 	message = msg
 	timer = 2.0
 
+func navigate_back():
+	# Continue is an explicit choice, never a side effect of Back on Home.
+	if menu == "home":
+		if OS.has_feature("android"): get_tree().quit()
+		return
+	action("pause")
+
 func action(id):
 	if hud and not menu.is_empty(): hud.queue_redraw()
 	if feedback: feedback.cue(1.0, -12, true)
@@ -142,7 +149,8 @@ func action(id):
 						distance = gap
 						car.anchor = p
 				if not car.anchor.is_finite(): notify("No anchor within 30 m")
-		"account": show_screen("account")
+		"account":
+			if account.enabled(): show_screen("account")
 		"signup", "login", "checkout", "logout": account.send(id)
 		"store":
 			store_note = ""
@@ -174,10 +182,11 @@ func action(id):
 			body.apply_soil(0.0)
 			gallery.sync()
 		"service":
+			if not career.start(""): return
 			body.apply_soil(0.0)
 			car.fuel = 65.0
 			car.damage = 0.0
-			action("job_")
+			begin_drive()
 		_:
 			if id.begins_with("buy_"):
 				selection = id.trim_prefix("buy_")
@@ -186,14 +195,7 @@ func action(id):
 				selection = ""
 				store_note = Economy.trade(career, id.trim_prefix("claim_"))
 			elif id.begins_with("job_"):
-				if career.start(id.trim_prefix("job_")):
-					apply_options()
-					previous_speed = 0.0
-					var start: Transform3D = car.home
-					if career.save.data.job == "dunes": start.basis = Basis(Vector3.UP, PI)
-					car.reset(start)
-					camera.snap()
-					show_screen("")
+				if career.start(id.trim_prefix("job_")): begin_drive()
 			elif id in ["reduced_motion", "blur", "weather", "fps", "scale", "follow", "shadows", "speedometer", "lights", "light", "paint", "tyres", "tune", "rack", "graphics", "steering", "sensitivity", "layout", "audio", "vibrate"]:
 				var p = career.save.data.duplicate(true)
 				var limits: = {"weather": 3, "fps": 3, "scale": 4, "follow": 3, "lights": 3, "light": 3, "graphics": 6, "paint": 5, "steering": 3, "sensitivity": 3, "layout": 3}
@@ -324,7 +326,17 @@ func quality(value: int):
 			world.distant_trees[i].visibility_range_begin = transition
 			world.distant_trees[i].visibility_range_end = 75 + 40 * tier
 
+func begin_drive():
+	apply_options()
+	previous_speed = 0.0
+	var start: Transform3D = car.home
+	if career.save.data.job == "dunes": start.basis = Basis(Vector3.UP, PI)
+	car.reset(start)
+	camera.snap()
+	show_screen("")
+
 func recover():
+	career.pending = 0
 	career.record_ok = false
 	var pose: Transform3D = car.home
 	if not lab:
@@ -401,8 +413,9 @@ func _physics_process(_dt):
 	career.pending = 0
 
 func _notification(what):
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(hud): action("pause")
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(hud) and hud.is_processing_input(): navigate_back()
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and is_instance_valid(hud):
 		career.record_ok = false
+		career.pending = 0
 		if menu == "": show_screen("pause")
 		else: hud.release_all()

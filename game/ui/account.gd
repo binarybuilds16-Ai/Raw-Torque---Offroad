@@ -11,6 +11,9 @@ var pending: = ""
 var confirm: = false
 var app
 
+func enabled() -> bool:
+	return OS.is_debug_build() and not OS.has_feature("android") and "--local-account" in OS.get_cmdline_user_args()
+
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,7 +47,7 @@ func leave():
 	hide()
 
 func send(id: String):
-	if pending != "" or not OS.is_debug_build(): return
+	if pending != "" or not enabled(): return
 	var headers: = PackedStringArray(["Content-Type: application/json"])
 	var body: = {}
 	var route: = id
