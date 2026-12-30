@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://physics/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+mass_kg = 2950.0
+wheelbase = 3.25
+track = 1.92
+radius = 0.47
+spring = 52000.0
+damper = 8200.0
+rest = 0.52
+gears = PackedFloat32Array(4.7, 2.8, 1.7, 1.15, 0.85)
+final_drive = 4.6
+low_range = 3.1
+torque = PackedVector2Array(800, 195, 2000, 410, 3900, 340, 5200, 210)
+wheel_count = 4
+drivetrain = "4WD"
+suspension_type = "solid_axle"
+fuel_capacity = 125.0
+winch_rating = 2.4

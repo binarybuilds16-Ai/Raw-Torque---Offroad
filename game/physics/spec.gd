@@ -11,19 +11,27 @@ extends Resource
 @export var final_drive: = 4.3
 @export var low_range: = 2.6
 @export var torque: = PackedVector2Array([Vector2(800, 110), Vector2(2400, 220), Vector2(4500, 180), Vector2(5500, 120)])
+@export var wheel_count: = 4
+@export var drivetrain: = "4WD"
+@export var suspension_type: = "independent"
+@export var fuel_capacity: = 65.0
+@export var winch_rating: = 1.0
 
 func valid() -> bool:
-	for pair in [[mass_kg, 800, 3000], [wheelbase, 2, 4], [track, 1, 2.5], [radius, 0.3, 0.55], 
-		[spring, 20000, 60000], [damper, 2000, 9000], [rest, 0.3, 0.6], [final_drive, 2, 6], [low_range, 1, 4]]:
+	for pair in [[mass_kg, 800, 6500], [wheelbase, 2, 6], [track, 1, 2.8], [radius, 0.3, 0.68], 
+		[spring, 20000, 85000], [damper, 2000, 12000], [rest, 0.3, 0.7], [final_drive, 2, 6.5], [low_range, 1, 4.5], [fuel_capacity, 30, 220]]:
 		if not (pair[0] >= pair[1] and pair[0] <= pair[2]):
 			return false
-	if gears.is_empty() or torque.size() < 2 or mass_kg * 9.8 / 4 / spring >= 0.2:
+	if wheel_count not in [4, 6]: return false
+	if drivetrain not in ["FWD", "RWD", "AWD", "4WD", "6WD"]: return false
+	if suspension_type not in ["independent", "solid_axle"]: return false
+	if gears.is_empty() or torque.size() < 2 or mass_kg * 9.8 / float(wheel_count) / spring >= 0.25:
 		return false
 	for g in gears:
-		if not (g > 0 and g <= 6): return false
+		if not (g > 0 and g <= 7): return false
 	var last: = 0.0
 	for point in torque:
-		if not point.is_finite() or point.x <= last or point.y < 0 or point.y > 500: return false
+		if not point.is_finite() or point.x <= last or point.y < 0 or point.y > 750: return false
 		last = point.x
 	return true
 

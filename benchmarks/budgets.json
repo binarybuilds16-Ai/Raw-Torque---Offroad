@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "engine": "Godot 4.8 stable (GL Compatibility, Jolt Physics)",
+  "tiers": {
+    "entry_level": {
+      "label": "Entry-level Android",
+      "graphics_mode": "Potato",
+      "target_fps": 24,
+      "min_1pct_low_fps": 18,
+      "max_physics_ms": 6.0,
+      "max_ram_mb": 512,
+      "max_draw_calls": 220,
+      "max_apk_mb": 95
+    },
+    "budget": {
+      "label": "Budget Android",
+      "graphics_mode": "Ultra Low",
+      "target_fps": 30,
+      "min_1pct_low_fps": 24,
+      "max_physics_ms": 4.5,
+      "max_ram_mb": 768,
+      "max_draw_calls": 300,
+      "max_apk_mb": 95
+    },
+    "mid_range": {
+      "label": "Mid-range Android (e.g. vivo V25 Pro)",
+      "graphics_mode": "Medium",
+      "target_fps": 45,
+      "min_1pct_low_fps": 28,
+      "max_physics_ms": 3.5,
+      "max_ram_mb": 1024,
+      "max_draw_calls": 450,
+      "max_apk_mb": 110
+    },
+    "high_end": {
+      "label": "High-end Android",
+      "graphics_mode": "High",
+      "target_fps": 60,
+      "min_1pct_low_fps": 50,
+      "max_physics_ms": 2.5,
+      "max_ram_mb": 1536,
+      "max_draw_calls": 600,
+      "max_apk_mb": 120
+    },
+    "flagship": {
+      "label": "Flagship Android",
+      "graphics_mode": "Ultra",
+      "target_fps": 60,
+      "min_1pct_low_fps": 55,
+      "max_physics_ms": 2.0,
+      "max_ram_mb": 2048,
+      "max_draw_calls": 800,
+      "max_apk_mb": 140
+    }
+  }
+}

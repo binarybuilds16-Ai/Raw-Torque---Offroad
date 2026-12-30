@@ -98,8 +98,10 @@ func _draw():
 	draw_style_box(info, Rect2(x + 114, 33, 154, 77))
 	label(Vector2(x + 125, 63), "R" if car.reverse else "D%d" % car.gear, 23, GOLD)
 	label(Vector2(x + 177, 61), "%d L" % roundi(car.fuel), 16)
-	label(Vector2(x + 125, 94), "%d%%   HULL" % (100 - car.damage), 14, MUTED)
-	draw_rect(Rect2(x + 176, 68, 79 * car.fuel / 65, 4), GOLD)
+	var pitch_deg := roundi(rad_to_deg(car.rotation.x))
+	var roll_deg := roundi(rad_to_deg(car.rotation.z))
+	label(Vector2(x + 125, 94), "%d%% HULL  %d°/%d°" % [100 - car.damage, pitch_deg, roll_deg], 12, MUTED)
+	draw_rect(Rect2(x + 176, 68, 79 * car.fuel / maxf(1.0, float(car.spec.fuel_capacity) if "fuel_capacity" in car.spec else 65.0), 4), GOLD)
 	for item in [["awd", "4WD" if car.awd else "2WD", car.awd], ["low", "LOW", car.low], ["lock", "LOCK", car.locked], ["rope", "WINCH", car.anchor.is_finite()], ["descent", "HDC", car.descent]]:
 		button(item[0], item[1], Rect2(x, 138, 84, 52), item[2])
 		x += 85
@@ -125,10 +127,12 @@ func _draw():
 		label(Vector2(margin, bottom - 36), "TILT   %+.1f" % car.turn, 24)
 	app.draw_hud(self)
 	if debug:
-		draw_rect(Rect2(margin, 194, 488, 209), INK)
-		label(Vector2(margin + 12, 225), "%d FPS  %.1f m/s  %d RPM  G%d  %d μs" % [Engine.get_frames_per_second(), car.linear_velocity.length(), car.rpm, car.gear, car.solver_us])
-		for i in 4:
-			label(Vector2(margin + 12, 263 + i * 36), "%s   slip %+.2f   %+.0f mm   %d N" % [["FL", "FR", "RL", "RR"][i], car.slip[i], car.travel[i] * 1000, car.loads[i]], 19)
+		var w_count: int = int(car.wheel_count) if "wheel_count" in car else 4
+		var wheel_names := ["FL", "FR", "ML", "MR", "RL", "RR"] if w_count == 6 else ["FL", "FR", "RL", "RR"]
+		draw_rect(Rect2(margin, 194, 488, 65 + w_count * 36), INK)
+		label(Vector2(margin + 12, 225), "%d FPS  %.1f m/s  %d RPM  G%d  %d μs  %d°/%d°" % [Engine.get_frames_per_second(), car.linear_velocity.length(), car.rpm, car.gear, car.solver_us, pitch_deg, roll_deg])
+		for i in w_count:
+			label(Vector2(margin + 12, 263 + i * 36), "%s   slip %+.2f   %+.0f mm   %d N" % [wheel_names[i], car.slip[i], car.travel[i] * 1000, car.loads[i]], 19)
 
 func release_all():
 	points.clear()

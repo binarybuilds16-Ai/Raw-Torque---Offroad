@@ -13,8 +13,24 @@ const BADGES: = {
 	"veteran": ["Veteran", "Clear all 7 contracts", 350]
 }
 
+const MAX_LEVEL := 60
+
 static func level(p: Dictionary) -> int:
-	return mini(10, 1 + int(p.xp / 150))
+	return mini(MAX_LEVEL, 1 + int(p.xp / 150))
+
+static func rating(ticks: int, par_ticks: int) -> String:
+	if par_ticks <= 0 or ticks <= 0: return "Bronze"
+	if ticks <= int(par_ticks * 0.85): return "Gold"
+	if ticks <= int(par_ticks * 1.15): return "Silver"
+	return "Bronze"
+
+static func career_focus(lvl: int) -> String:
+	if lvl <= 10: return "Basic driving & forest exploration"
+	if lvl <= 20: return "Rivers & mud"
+	if lvl <= 30: return "Hill climbing & cargo"
+	if lvl <= 40: return "Desert navigation"
+	if lvl <= 50: return "Rock crawling & recovery"
+	return "Snow & extreme expeditions"
 
 static func earned(p: Dictionary, id: String) -> bool:
 	match id:
