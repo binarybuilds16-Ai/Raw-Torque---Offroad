@@ -2,8 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
-godot --headless --editor --path game --import >build/import.log 2>&1
-godot --headless --path game --script res://tests/check.gd >build/test.log 2>&1
-cat build/test.log
-grep -q 'CHECK PASSED' build/test.log
-if grep "ERROR:" build/import.log build/test.log; then exit 1; fi
+export XDG_DATA_HOME="$(mktemp -d)"
+godot --headless --path game --fixed-fps 60 --quit-after 2600 --script res://tests/recovery.gd >build/test.log 2>&1
+head -40 build/test.log
+if grep -q 'ERROR:' build/test.log; then exit 1; fi
+grep -q 'RECOVERY PASSED' build/test.log

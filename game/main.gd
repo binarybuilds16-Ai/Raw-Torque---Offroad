@@ -1,0 +1,390 @@
+extends Node3D
+const Car = preload("res://physics/suv.gd")
+const Lab = preload("res://world/lab.gd")
+const Bodywork = preload("res://physics/bodywork.gd")
+const Orbit = preload("res://orbit.gd")
+const Hud = preload("res://ui/panel.gd")
+signal built
+var loading
+var world
+var car
+var camera
+var hud
+var menu: = ""
+var message: = ""
+var timer: = 0.0
+const Fleet = preload("res://physics/fleet.gd")
+var gallery
+var origin_screen: = "home"
+var sky_env: Environment
+var rain: = preload("res://world/weather.gd").new()
+const Economy = preload("res://core/economy.gd")
+var account: = preload("res://ui/account.gd").new()
+var store_note: = ""
+var selection: = ""
+var lamps: = SpotLight3D.new()
+var sun: = DirectionalLight3D.new()
+
+func _ready():
+	var environment: = WorldEnvironment.new()
+	var env: = Environment.new()
+	sky_env = env
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	var sky: = PanoramaSkyMaterial.new()
+	sky.panorama = preload("res://art/sky.hdr")
+	sky.energy_multiplier = 1.15
+	env.sky.sky_material = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("d9edff")
+	env.ambient_light_energy = 0.33
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.fog_enabled = true
+	env.fog_sky_affect = 0.36
+	env.fog_density = 0.0029
+	env.fog_light_color = Color("acbfcb")
+	environment.environment = env
+	add_child(environment)
+	sun.rotation_degrees = Vector3(-32, 118, 0)
+	sun.light_color = Color("ffe3bf")
+	sun.light_energy = 0.91
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 65
+	add_child(sun)
+	world = Lab.new() if switch_lab or "--lab" in OS.get_cmdline_user_args() else preload("res://world/mossgate.gd").new()
+	if loading and not world is Lab: world.loader = loading
+	add_child(world)
+	if loading and not world is Lab: await world.generated
+	if loading: loading.stage = "SETTING UP GARAGE"
+	car = Car.new()
+	car.position = world.spawn
+	body = Bodywork.new()
+	add_child(car)
+	car.add_child(body)
+	camera = Orbit.new()
+	camera.car = car
+	add_child(camera)
+	hud = Hud.new()
+	hud.app = self
+	hud.car = car
+	hud.camera = camera
+	add_child(hud)
+	account.app = self
+	hud.add_child(account)
+	gallery = preload("res://ui/showroom.gd").new()
+	add_child(gallery)
+	add_child(rain)
+	car.add_child(lamps)
+	lamps.position = Vector3(0, 0.39, -2.26)
+	lamps.spot_range = 36
+	lamps.spot_angle = 35
+	lamps.light_color = Color("fff0cb")
+	lamps.light_energy = 12
+	camera.make_current()
+	setup()
+	loading = null
+	built.emit()
+
+func notify(msg):
+	message = msg
+	timer = 2.0
+
+func action(id):
+	if feedback: feedback.cue(1.0, -12, true)
+	match id:
+		"descent":
+			car.descent = not car.descent
+			notify("Descent assist  /  Lift off gas" if car.descent else "Descent assist off")
+		"park": car.park = not car.park
+		"reverse", "low":
+			if car.linear_velocity.length() > 1.6: notify("Stop before shifting")
+			elif id == "reverse": car.reverse = not car.reverse
+			else:
+				car.low = not car.low
+				car.gear = 1
+		"awd": car.awd = not car.awd
+		"lock": car.locked = not car.locked
+		"reset":
+			recover()
+			camera.snap()
+		"hood":
+			camera.hood = not camera.hood
+			camera.inspection = false
+			camera.snap()
+		"camera":
+			camera.hood = false
+			camera.inspection = not camera.inspection
+			camera.yaw = car.rotation.y + (0.94 if camera.inspection else 0.0)
+			camera.pitch = 0.14 if camera.inspection else 0.31
+		"debug": hud.debug = OS.is_debug_build() and not hud.debug
+		"rope":
+			if car.anchor.is_finite(): car.anchor = Vector3.INF
+			else:
+				var distance: = 30.0
+				for p in world.anchors:
+					var gap: float = car.global_position.distance_to(p)
+					if gap > 3 and gap < distance:
+						distance = gap
+						car.anchor = p
+				if not car.anchor.is_finite(): notify("No anchor within 30 m")
+		"account": show_screen("account")
+		"signup", "login", "checkout", "logout": account.send(id)
+		"store":
+			store_note = ""
+			selection = ""
+			show_screen("store")
+		"confirm":
+			store_note = Economy.trade(career, selection)
+			selection = ""
+		"home": show_screen("home")
+		"pause":
+			if menu in ["settings", "guide", "map", "missions", "garage", "career", "store", "account"]: action("back")
+			else: show_screen("pause" if menu == "" else "")
+		"vehicle_prev", "vehicle_next":
+			var p = career.save.data.duplicate(true)
+			Fleet.switch(p, posmod(p.vehicle + (1 if id == "vehicle_next" else -1), Fleet.SPECS.size() if "kestrel" in p.owned else 3))
+			if career.commit(p):
+				apply_options()
+				recover()
+		"rotate": gallery.angle += PI / 3
+		"drive": show_screen("")
+		"back": show_screen(origin_screen)
+		"garage", "settings", "guide", "map", "missions", "career": show_screen(id)
+		"region":
+			switch_lab = not lab
+			get_tree().paused = false
+			get_tree().reload_current_scene()
+		"wash":
+			body.apply_soil(0.0)
+			gallery.sync()
+		"service":
+			body.apply_soil(0.0)
+			car.fuel = 65.0
+			car.damage = 0.0
+			action("job_")
+		_:
+			if id.begins_with("buy_"):
+				selection = id.trim_prefix("buy_")
+				store_note = "Confirm purchase below"
+			elif id.begins_with("claim_"):
+				selection = ""
+				store_note = Economy.trade(career, id.trim_prefix("claim_"))
+			elif id.begins_with("job_"):
+				if career.start(id.trim_prefix("job_")):
+					apply_options()
+					previous_speed = 0.0
+					var start: Transform3D = car.home
+					if career.save.data.job == "dunes": start.basis = Basis(Vector3.UP, PI)
+					car.reset(start)
+					camera.snap()
+					show_screen("")
+			elif id in ["weather", "fps", "scale", "follow", "shadows", "speedometer", "lights", "light", "paint", "tyres", "tune", "rack", "graphics", "steering", "sensitivity", "layout", "audio", "vibrate"]:
+				var p = career.save.data.duplicate(true)
+				var limits: = {"weather": 3, "fps": 3, "scale": 4, "follow": 3, "lights": 3, "light": 3, "graphics": 6, "paint": 5, "steering": 3, "sensitivity": 3, "layout": 3}
+				if id == "paint":
+					p.paint = (p.paint + 1) % 7
+					while not Economy.paint_ok(p, p.paint): p.paint = (p.paint + 1) % 7
+				elif id in limits: p[id] = (p[id] + 1) % limits[id]
+				else: p[id] = not p[id]
+				if career.commit(p):
+					if id in ["tyres", "tune", "rack"]: career.record_ok = false
+					if id == "lights":
+						set_light(p.light)
+						return
+					if id in ["fps", "graphics", "scale"]:
+						frame_sum = 0.0
+						samples = 0
+						upgrade_windows = 0
+						max_auto = 5
+						if id == "graphics" and p.graphics == 0: tier = 3
+					apply_options()
+
+const Screens = preload("res://ui/screens.gd")
+var career = preload("res://core/career.gd").new()
+var body
+var feedback
+var lab: = false
+static var switch_lab: = false
+var tier: = 3
+var frame_sum: = 0.0
+var samples: = 0
+var upgrade_windows: = 0
+var max_auto: = 5
+var goal
+var previous_speed: = 0.0
+
+func setup():
+	feedback = preload("res://world/feedback.gd").new()
+	add_child(feedback)
+	lab = world is Lab
+	if not career.Jobs.valid():
+		push_error("Invalid route catalogue")
+		return
+	career.save.restore()
+	apply_options()
+	if not lab:
+		goal = Label3D.new()
+		goal.modulate = Hud.GOLD
+		goal.outline_size = 15
+		goal.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		goal.pixel_size = 0.023
+		add_child(goal)
+		if career.save.data.pad != "Garage": recover()
+		show_screen("home")
+	else:
+		hud.debug = OS.is_debug_build()
+		get_tree().paused = false
+
+func apply_options():
+	var p = career.save.data
+	if car.model != p.vehicle:
+		body.free()
+		car.configure(p.vehicle)
+		body = Bodywork.new()
+		car.add_child(body)
+	car.paint = Color(Screens.TINT[p.paint])
+	body.finish(car.paint, p.tyres, p.light)
+	car.tyre_grip = 1.16 if p.tyres else 1.0
+	car.engine_gain = 1.16 if p.tune else 1.0
+	body.rack.visible = p.rack or (p.job == "haul" and car.model == 0)
+	body.cargo.visible = p.job == "haul" and not lab
+	car.mass = car.spec.mass_kg + (100 if body.cargo.visible else 0) + (18 if body.rack.visible else 0)
+	car.center_of_mass = Vector3(0, -0.04, 0.04) if body.cargo.visible else Vector3(0, -0.15, 0)
+	hud.steering = p.steering
+	hud.offset = p.layout * 42
+	camera.follow_rate = [1.9, 3.4, 6.2][p.follow]
+	camera.sensitivity = [0.7, 1.0, 1.35][p.sensitivity]
+	AudioServer.set_bus_mute(0, not p.audio)
+	quality(p.graphics if p.graphics else tier)
+	set_light(p.light)
+	if gallery.visible: gallery.sync()
+
+func set_light(index: int):
+	sun.rotation_degrees = [Vector3(-32, 118, 0), Vector3(-13, -48, 0), Vector3(-43, 68, 0)][index]
+	sun.light_color = Color(["ffe3bf", "ffa568", "97b3e9"][index])
+	sun.light_energy = [0.91, 1.18, 0.39][index]
+	sky_env.sky.sky_material.energy_multiplier = [1.15, 0.68, 0.11][index]
+	sky_env.fog_light_color = Color(["acbfcb", "d7946d", "253e5b"][index])
+	sky_env.ambient_light_energy = [0.33, 0.29, 0.16][index]
+	sky_env.fog_density = [0.0029, 0.0045, 0.006][index]
+	var p = career.save.data
+	lamps.visible = (index != 0 or p.weather != 0) if p.lights == 0 else p.lights == 1
+	lamps.position.z = - Fleet.LENGTHS[car.model] * 0.5 - 0.18
+	body.set_lamps(lamps.visible)
+	if p.weather != 0:
+		sun.light_energy *= 0.54 if p.weather == 1 else 0.69
+		sky_env.sky.sky_material.energy_multiplier *= 0.61
+		sky_env.fog_density += 0.007 if p.weather == 1 else 0.021
+		sky_env.fog_light_color = Color("758392") if index != 2 else Color("25384a")
+	if not lab: world.material.set_shader_parameter("rain", p.weather == 1)
+
+func quality(value: int):
+	tier = clampi(value, 1, 5)
+	var p = career.save.data
+	rain.configure(p.weather == 1, tier, p.light)
+	Engine.max_fps = (30 if tier < 3 else 60) if p.fps == 0 else [0, 30, 60][p.fps]
+	get_viewport().scaling_3d_scale = [0.0, 0.6, 0.75, 0.94, 1.0, 1.0][tier] if p.scale == 0 else [1.0, 0.7, 0.85, 1.0][p.scale]
+	sun.shadow_enabled = tier >= 2 and p.shadows
+	sun.directional_shadow_max_distance = 15 + tier * 13
+	camera.far = 340 if tier == 1 else 700
+	if not lab:
+		world.material.set_shader_parameter("detail", tier >= 3)
+		for group in world.verges:
+			group.visible = tier > 1
+			group.multimesh.visible_instance_count = int(group.multimesh.instance_count * minf(1, tier * 0.28))
+		for i in world.trees.size():
+			var transition: = 54 + 12 * tier
+			world.trees[i].visibility_range_end = transition
+			world.trees[i].cast_shadow = 1 if tier >= 3 else 0
+			world.distant_trees[i].visibility_range_begin = transition
+			world.distant_trees[i].visibility_range_end = 75 + 40 * tier
+
+func recover():
+	career.record_ok = false
+	var pose: Transform3D = car.home
+	if not lab:
+		var id: String = career.save.data.pad
+		pose.origin = world.locations[id] + Vector3.UP * 1.04
+		if id in ["Summit", "Dunes", "Bowl"] or (id == "Garage" and career.save.data.job == "dunes"): pose.basis = Basis(Vector3.UP, PI)
+	previous_speed = 0.0
+	car.reset(pose)
+	camera.snap()
+
+func show_screen(screen: String):
+	if screen == "home" and career.save.data.pad != "Garage": camera._physics_process(0.016)
+	hud.release_all()
+	hud.zones.clear()
+	if screen in ["home", "pause"]: origin_screen = screen
+	if menu == "account": account.leave()
+	if screen == "account": account.show()
+	menu = screen
+	gallery.select(screen)
+	get_tree().paused = menu != ""
+	hud.queue_redraw()
+
+func draw_hud(ui):
+	Screens.drive(self, ui)
+
+func draw_menu(ui):
+	Screens.menu(self, ui)
+
+func _process(dt):
+	timer -= dt
+	if rain.visible: rain.global_position = camera.global_position + Vector3.UP * 6.0 - camera.global_basis.z * 4.0
+	if not lab: world.material.set_shader_parameter("vehicle", car.position)
+	if career.save.data.graphics == 0:
+		frame_sum += dt
+		samples += 1
+		if frame_sum >= 4:
+			var fps: = samples / frame_sum
+			var cap: = Engine.max_fps
+			if fps < cap * 0.85 and tier > 1:
+				max_auto = maxi(1, tier - 1)
+				upgrade_windows = 0
+				quality(max_auto)
+			elif fps > cap * 0.976:
+				upgrade_windows += 1
+				if upgrade_windows >= 3 and tier < max_auto:
+					quality(tier + 1)
+					upgrade_windows = 0
+			else: upgrade_windows = 0
+			samples = 0
+			frame_sum = 0
+
+func _physics_process(_dt):
+	var speed: float = car.linear_velocity.length()
+	if previous_speed - speed > 3.5:
+		feedback.cue(0.44, -4)
+		car.damage = minf(100, car.damage + previous_speed - speed)
+		if career.save.data.vibrate and OS.get_name() == "Android": Input.vibrate_handheld(60)
+	previous_speed = speed
+	if lab: return
+	if absf(car.position.x) > 391 or car.position.z > 391 or car.position.z < -631 or car.position.y < -8:
+		recover()
+		return
+	var target: String = career.target()
+	goal.visible = target != ""
+	if goal.visible:
+		career.ticks += 1
+		goal.position = world.locations[target] + Vector3.UP * 4.2
+		goal.text = "▼  " + target.to_upper()
+	if career.error:
+		notify("Save failed • retry from menu")
+		return
+	for id in world.locations:
+		var gap: float = car.position.distance_to(world.locations[id])
+		if gap < 6.0:
+			if career.visit(id, speed < 0.5):
+				notify("Checkpoint  •  " + id if id == target else "Discovered  •  " + id + "   +50 COINS")
+				if career.result != "":
+					apply_options()
+					show_screen("results")
+			return
+	career.pending = 0
+
+func _notification(what):
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(hud): action("pause")
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and is_instance_valid(hud):
+		career.record_ok = false
+		if menu == "": show_screen("pause")
+		else: hud.release_all()

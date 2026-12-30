@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://ymb26ni00kmq" path="res://main.gd" id="1"]
+
+[node name="RawTorque" type="Node3D" unique_id=508962013]
+script = ExtResource("1")

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" uid="uid://ysfa58qd5yr5" path="res://physics/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+mass_kg = 1220.0
+wheelbase = 2.36
+track = 1.76
+spring = 27800.0
+damper = 4610.0
+gears = null
+final_drive = 4.05
+torque = PackedVector2Array(800, 110, 2600, 184, 4300, 202, 5500, 159)

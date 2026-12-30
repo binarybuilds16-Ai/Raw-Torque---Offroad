@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" uid="uid://ysfa58qd5yr5" path="res://physics/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gears = null
+torque = null

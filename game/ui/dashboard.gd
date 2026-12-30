@@ -1,0 +1,173 @@
+extends RefCounted
+const FACE = preload("res://art/BarlowCondensed-ExtraBoldItalic.ttf")
+const TEXT = preload("res://art/BarlowCondensed-SemiBold.ttf")
+const GOLD = Color("ffb032")
+const WHITE = Color("fff9eb")
+const INK = Color("10191e")
+const SOFT = Color("b2c3c6")
+const Fleet = preload("res://physics/fleet.gd")
+const Jobs = preload("res://core/jobs.gd")
+
+static func text(ui, x, y, msg, px, color = WHITE, title = false):
+	ui.draw_string(FACE if title else TEXT, Vector2(x, y), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+static func shade(ui):
+	var w: float = ui.size.x
+	var h: float = ui.size.y
+	for band in [[Vector2.ZERO, Vector2(w * 0.68, h), Color("0b151bf9"), Color("0b151b00"), false], [Vector2(0, h - 270), Vector2(w, h), Color("08151a00"), Color("08151afb"), true], [Vector2.ZERO, Vector2(w, 126), Color("0b151be5"), Color("0b151b00"), true]]:
+		var a: Vector2 = band[0]
+		var b: Vector2 = band[1]
+		var c: Color = band[2]
+		var d: Color = band[3]
+		ui.draw_primitive(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([c, c if band[4] else d, d, d if band[4] else c]), PackedVector2Array())
+
+static func tile(ui, id, rect: Rect2, caption: String, sub: String = "", hot: = false):
+	ui.zones[id] = rect
+	var pos: = rect.position
+	var w: = rect.size.x
+	var h: = rect.size.y
+	var bg: = GOLD if hot else Color("14232bee")
+	var fg: = INK if hot else WHITE
+	ui.draw_colored_polygon(PackedVector2Array([pos, pos + Vector2(w, 0), pos + Vector2(w, h - 13), pos + Vector2(w - 13, h), pos + Vector2(0, h)]), bg)
+	ui.draw_rect(Rect2(pos, Vector2(w, 2)), Color("ffd884") if hot else Color("61737c"))
+	if sub != "": text(ui, pos.x + 18, pos.y + 26, sub, 16, INK if hot else GOLD)
+	text(ui, pos.x + 18, pos.y + (h - 17 if sub != "" else h * 0.5 + 8), caption, 29 if sub != "" else 24, fg, true)
+	var tip: = pos + Vector2(w - 19, 19 if sub != "" and w < 180 else h * 0.5)
+	ui.draw_polyline(PackedVector2Array([tip + Vector2(-6, -7), tip, tip + Vector2(-6, 7)]), fg, 2.5, true)
+
+static func menu(app, ui):
+	var p = app.career.save.data
+	var x: float = ui.margin + 24
+	var y: float = ui.size.y * 0.5 - 326
+	var w: float = ui.size.x
+	var h: float = ui.size.y
+	var end: = w - x
+	shade(ui)
+	if app.menu == "home":
+		for i in 3:
+			ui.draw_line(Vector2(x + 5 + i * 12, 59), Vector2(x + 14 + i * 12, 35), GOLD, 7, true)
+		text(ui, x + 53, 56, "BINARY BUILDS", 23, WHITE, true)
+		text(ui, end - 824, 56, "LV %d    /    %d COINS" % [app.Economy.level(p), p.credits], 21, GOLD)
+		tile(ui, "store", Rect2(end - 630, 21, 164, 53), "REWARDS", "", true)
+		if OS.is_debug_build(): tile(ui, "account", Rect2(end - 456, 21, 180, 53), "ACCOUNT")
+		tile(ui, "settings", Rect2(end - 149, 21, 149, 53), "SETTINGS")
+		tile(ui, "guide", Rect2(end - 266, 21, 108, 53), "GUIDE")
+		text(ui, x, y + 177, "RAW TORQUE", 90, WHITE, true)
+		text(ui, x + 4, y + 229, "O F F R O A D", 42, GOLD, true)
+		ui.draw_rect(Rect2(x + 211, y + 216, 138, 3), GOLD)
+		text(ui, x + 3, y + 275, "Beyond Roads. Beyond Limits.", 25)
+		text(ui, x + 3, h - 266, "M O S S G A T E    /    0 1", 18, GOLD)
+		var active: bool = p.job != ""
+		tile(ui, "pause", Rect2(x, h - 243, 339, 88), "CONTINUE" if active else "FREE ROAM", Jobs.ROUTES[p.job].name.to_upper() if active else "EXPLORE THE RIDGE", true)
+		var col: = (end - x - 36) / 4
+		for i in 4:
+			var ids: = ["garage", "missions", "map", "career"]
+			var headings: = ["GARAGE", "CHALLENGES", "TRAIL MAP", "CAREER"]
+			var notes: = [Fleet.NAMES[p.vehicle].to_upper() + "  /  4×4", "%d CONTRACTS" % Jobs.ROUTES.size(), "%d DISCOVERIES" % p.found.size(), "%d COMPLETE" % p.done.size()]
+			tile(ui, ids[i], Rect2(x + i * (col + 12), h - 125, col, 89), headings[i], notes[i])
+	elif app.menu == "garage":
+		text(ui, x, y + 35, "BINARY BUILDS   /   VEHICLE BAY", 19, GOLD)
+		text(ui, x, y + 107, Fleet.NAMES[p.vehicle].to_upper(), 77, WHITE, true)
+		text(ui, x, y + 143, Fleet.CLASSES[p.vehicle].to_upper() + "    /    0%d OF 0%d" % [p.vehicle + 1, 4 if "kestrel" in p.owned else 3], 23)
+		tile(ui, "vehicle_prev", Rect2(x, y + 168, 154, 57), "PREV")
+		tile(ui, "vehicle_next", Rect2(x + 165, y + 168, 163, 57), "NEXT", "", true)
+		var spec = app.car.spec
+		var peak: = 0
+		for point in spec.torque: peak = maxi(peak, int(point.y))
+		for i in 3:
+			var values: = ["%d KG" % int(app.car.mass), "%d NM" % int(peak * app.car.engine_gain), "%.2f M" % spec.wheelbase]
+			text(ui, x + i * 133, y + 267, ["MASS", "TORQUE", "WHEELBASE"][i], 16, SOFT)
+			text(ui, x + i * 133, y + 300, values[i], 29, WHITE, true)
+		var parts: = [["paint", "PAINT", app.Screens.PAINT[p.paint]], ["tyres", "TYRES", "Bog tread" if p.tyres else "All terrain"], ["tune", "ENGINE", "High torque" if p.tune else "Stock"], ["rack", "BASKET", "Fitted" if p.rack else "Removed"]]
+		for i in parts.size():
+			var part = parts[i]
+			tile(ui, part[0], Rect2(x + (i % 2) * 169, y + 324 + int(i / 2) * 88, 160, 79), part[2].to_upper(), part[1])
+		tile(ui, "service", Rect2(x, y + 510, 330, 55), "SERVICE & END RUN")
+		tile(ui, "back", Rect2(x, y + 594, 153, 55), "BACK")
+		tile(ui, "drive", Rect2(end - 196, y + 577, 196, 72), "DRIVE", "AUTO-SAVED", true)
+		text(ui, x + 205, y + 631, "Switching vehicles returns to the last checkpoint.", 18, SOFT)
+		if app.body.mud > 0.001: tile(ui, "wash", Rect2(end - 368, y + 7, 164, 52), "WASH", "", true)
+		tile(ui, "rotate", Rect2(end - 191, y + 7, 191, 52), "ROTATE VIEW")
+	else:
+		text(ui, x, y + 38, "RAW TORQUE    /    DRIVER LOG", 19, GOLD)
+		text(ui, x, y + 108, "CAREER", 71, WHITE, true)
+		text(ui, x, y + 156, "%d XP      %d COINS      %d DISCOVERIES" % [p.xp, p.credits, p.found.size()], 24)
+		tile(ui, "store", Rect2(x + 435, y + 585, 226, 60), "REWARDS")
+		var row: = 0
+		for id in Jobs.ROUTES:
+			text(ui, x, y + 200 + row * 46, Jobs.ROUTES[id].name, 26)
+			text(ui, x + 235, y + 200 + row * 46, "CLEARED" if id in p.done else "OPEN", 20, GOLD if id in p.done else SOFT)
+			row += 1
+		text(ui, x, y + 521, "BEST BRIDGE SPRINT     " + ("%.1f s" % (p.best / 60.0) if p.best > 0 else "—"), 23)
+		tile(ui, "back", Rect2(x, y + 585, 167, 60), "BACK")
+		tile(ui, "missions", Rect2(x + 183, y + 585, 208, 60), "CHALLENGES", "", true)
+	if app.career.error or app.career.save.warning != "":
+		text(ui, x, h - 10, "Save failed" if app.career.error else app.career.save.warning, 17, GOLD)
+
+static func settings(app, ui):
+	var p = app.career.save.data
+	var x: float = ui.margin + 24
+	var y: float = (ui.size.y - 650) * 0.5
+	var width: float = minf(932.0, ui.size.x - 2 * x)
+	var step: = (width + 12.0) / 3.0
+	shade(ui)
+	ui.draw_rect(Rect2(x - 15, y - 12, width + 30, 673), Color("0b151bf3"))
+	text(ui, x, y + 53, "SETTINGS", 58, WHITE, true)
+	text(ui, x + 235, y + 45, "TAP TO CYCLE    /    SAVED LOCALLY", 19, GOLD)
+	var entries: = [
+		["graphics", "QUALITY", app.Screens.TIERS[p.graphics]], ["fps", "FRAME LIMIT", ["Auto", "30 FPS", "60 FPS"][p.fps]], ["scale", "3D RESOLUTION", ["Preset", "70%", "85%", "100%"][p.scale]], 
+		["light", "TIME OF DAY", ["Day", "Sunset", "Night"][p.light]], ["weather", "WEATHER", ["Clear", "Rain", "Fog"][p.weather]], ["shadows", "SHADOWS", "Preset" if p.shadows else "Off"], 
+		["steering", "STEERING", app.Screens.MODES[p.steering]], ["sensitivity", "SENSITIVITY", ["Light", "Normal", "High"][p.sensitivity]], ["layout", "PEDAL POSITION", ["Low", "Mid", "High"][p.layout]], 
+		["follow", "CAMERA FOLLOW", ["Relaxed", "Balanced", "Tight"][p.follow]], ["lights", "HEADLIGHTS", ["Auto", "On", "Off"][p.lights]], ["speedometer", "SPEED UNITS", "MPH" if p.speedometer else "KM/H"], 
+		["audio", "SOUND", "On" if p.audio else "Off"], ["vibrate", "VIBRATION", "On" if p.vibrate else "Off"]]
+	for i in entries.size():
+		var row = entries[i]
+		tile(ui, row[0], Rect2(x + (i % 3) * step, y + 82 + int(i / 3) * 97, step - 12, 86), row[2].to_upper(), row[1])
+	tile(ui, "back", Rect2(x + 2 * step, y + 470, step - 12, 86), "BACK", "RETURN", true)
+	var status: = "%s    /    %d FPS LIMIT    /    %d%% RESOLUTION" % [app.Screens.TIERS[app.tier].to_upper(), Engine.max_fps, roundi(ui.get_viewport().scaling_3d_scale * 100)]
+	text(ui, x, y + 600, status, 22, WHITE)
+	var note: = "Tilt and vibration require supported hardware. Weather changes visibility."
+	if app.career.error or app.career.save.warning != "": note = "Settings could not be saved." if app.career.error else app.career.save.warning
+	text(ui, x, y + 634, note, 20, SOFT)
+
+static func store(app, ui):
+	var p = app.career.save.data
+	var eco = app.Economy
+	var x: float = ui.margin + 24
+	var y: float = (ui.size.y - 652) * 0.5
+	var w: float = ui.size.x - 2 * x
+	var col: = (w - 32) * 0.5
+	ui.draw_rect(Rect2(0, 0, ui.size.x, ui.size.y), Color("0c171cf6"))
+	text(ui, x, y + 53, "TRAIL REWARDS", 56, WHITE, true)
+	text(ui, x + col + 32, y + 49, "LEVEL %d     /     %d XP" % [eco.level(p), p.xp], 28)
+	text(ui, x + w - 222, y + 49, "%d COINS" % p.credits, 31, GOLD, true)
+	var progress: = 1.0 if eco.level(p) == 10 else float(p.xp % 150) / 150.0
+	ui.draw_rect(Rect2(x, y + 72, w, 5), INK)
+	ui.draw_rect(Rect2(x, y + 72, w * progress, 5), GOLD)
+	text(ui, x, y + 116, "GARAGE STORE", 21, GOLD)
+	text(ui, x + col + 32, y + 116, "ACHIEVEMENTS    /    TAP TO CLAIM", 21, GOLD)
+	var i: = 0
+	for id in eco.ITEMS:
+		var item = eco.ITEMS[id]
+		var owned: bool = id in p.owned
+		var price: String = "OWNED" if owned else "%d COINS" % item[2]
+		var rect: = Rect2(x, y + 132 + i * 95, col, 84)
+		tile(ui, "buy_" + id, rect, item[0].to_upper() + "    /    " + price, item[1].to_upper() + "    •    LV %d" % item[3], app.selection == id)
+		if owned: ui.zones.erase("buy_" + id)
+		i += 1
+	var count: int = eco.level(p) - p.paid_level
+	tile(ui, "claim_level", Rect2(x, y + 417, col, 84), "CLAIM %d COINS" % (75 * count) if count else "LEVEL BONUS", "75 COINS PER LEVEL    /    150 XP", count > 0)
+	i = 0
+	for id in eco.BADGES:
+		var row = eco.BADGES[id]
+		var ready: bool = eco.earned(p, id) and id not in p.claimed
+		var state: String = "CLAIMED" if id in p.claimed else "+%d COINS" % row[2]
+		tile(ui, "claim_" + id, Rect2(x + col + 32, y + 132 + i * 76, col, 69), row[0].to_upper() + "    /    " + state, row[1].to_upper(), ready)
+		if id in p.claimed: ui.zones.erase("claim_" + id)
+		i += 1
+	text(ui, x, y + 552, app.store_note if app.store_note != "" else "Earn coins by discovering stops and finishing contracts.", 24)
+	tile(ui, "back", Rect2(x, y + 582, 165, 63), "BACK")
+	if OS.is_debug_build(): tile(ui, "account", Rect2(x + 185, y + 582, 288, 63), "TEST COINS  /  ACCOUNT")
+	if app.selection != "":
+		var offer = eco.ITEMS[app.selection]
+		tile(ui, "confirm", Rect2(x + col + 32, y + 582, col, 63), "BUY " + offer[0].to_upper() + "   /   %d COINS" % offer[2], "", true)

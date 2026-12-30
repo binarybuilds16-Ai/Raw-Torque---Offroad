@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://btosib2qf4j8a" path="res://boot.gd" id="1"]
+
+[node name="Launch" type="Node" unique_id=1864353028]
+process_mode = 3
+script = ExtResource("1")
