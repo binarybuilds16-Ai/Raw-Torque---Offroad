@@ -114,6 +114,7 @@ static func settings(app, ui):
 	ui.draw_rect(Rect2(x - 15, y - 12, width + 30, 673), Color("0b151bf3"))
 	text(ui, x, y + 53, "SETTINGS", 58, WHITE, true)
 	text(ui, x + 235, y + 45, "TAP TO CYCLE    /    SAVED LOCALLY", 19, GOLD)
+	tile(ui, "blur", Rect2(x+width-231,y+3,231,66), "SPEED BLUR   /   " + ("ON" if p.blur else "OFF"))
 	var entries: = [
 		["graphics", "QUALITY", app.Screens.TIERS[p.graphics]], ["fps", "FRAME LIMIT", ["Auto", "30 FPS", "60 FPS"][p.fps]], ["scale", "3D RESOLUTION", ["Preset", "70%", "85%", "100%"][p.scale]], 
 		["light", "TIME OF DAY", ["Day", "Sunset", "Night"][p.light]], ["weather", "WEATHER", ["Clear", "Rain", "Fog"][p.weather]], ["shadows", "SHADOWS", "Preset" if p.shadows else "Off"], 
@@ -126,7 +127,7 @@ static func settings(app, ui):
 	tile(ui, "back", Rect2(x + 2 * step, y + 470, step - 12, 86), "BACK", "RETURN", true)
 	var status: = "%s    /    %d FPS LIMIT    /    %d%% RESOLUTION" % [app.Screens.TIERS[app.tier].to_upper(), Engine.max_fps, roundi(ui.get_viewport().scaling_3d_scale * 100)]
 	text(ui, x, y + 600, status, 22, WHITE)
-	var note: = "Tilt and vibration require supported hardware. Weather changes visibility."
+	var note: = "Speed blur requires Medium or higher. Reflections at the ford require High or Ultra."
 	if app.career.error or app.career.save.warning != "": note = "Settings could not be saved." if app.career.error else app.career.save.warning
 	text(ui, x, y + 634, note, 20, SOFT)
 

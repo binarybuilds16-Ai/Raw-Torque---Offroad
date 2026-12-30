@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform bool mirror_enabled = false;
+uniform sampler2D mirror_map : filter_linear, repeat_disable;
 uniform sampler2D panorama : filter_linear, repeat_enable;
 uniform sampler2D ripples : repeat_enable, filter_linear_mipmap;
 varying vec3 p;
@@ -18,6 +20,13 @@ void fragment(){
 	float bank=smoothstep(6.3,8.4,abs(p.z-56.)+wave.x);
 	float foam=smoothstep(1.26,1.62,wave.x)*(.22+.64*bank);
 	ALBEDO=mix(vec3(.066,.223,.227),light/(1.+light),.23+.6*fresnel)+foam;
+	if(mirror_enabled){
+		vec2 uv_mirror=vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+(wave-.8)*.024;
+		vec3 mirror=texture(mirror_map,uv_mirror).rgb;
+		float strength=(.29+.55*fresnel)*(1.-bank);
+		ALBEDO *= 1.-strength;
+		EMISSION = mirror*strength;
+	}
 	ROUGHNESS=.21;
 	NORMAL=n;
 	ALPHA=.58+.37*fresnel+.22*foam;

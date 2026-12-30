@@ -98,6 +98,7 @@ func _ready():
 		var x: = road(d) + 1.55 * sin(j * 2.2)
 		S.block(self, at(x, d, 0.03), Vector3(1.3, 0.25, 1.55), Color("827666")).rotation.x = 0.16
 	var rock_mesh: = preload("res://world/highlands.gd").boulder()
+	var rock_cells := {}
 	random.seed = 9754
 	for i in 530:
 		var d: = random.randf_range(-30, 760)
@@ -107,9 +108,15 @@ func _ready():
 		var rock = S.block(self, at(x, d), Vector3(1.8, 1.2, 1.3) * size, Color("756e5c"))
 		rock.rotation = Vector3(random.randf(), random.randf() * 4, random.randf())
 		var visual: MeshInstance3D = rock.get_child(1)
-		visual.mesh = rock_mesh
-		visual.material_override = null
-		visual.scale = Vector3(0.94, 0.65, 0.72) * size
+		# Leave the original collision bodies in place and batch just the visuals.
+		var cell := Vector2i(floori(x/64.),floori(d/64.))
+		if not rock_cells.has(cell): rock_cells[cell] = []
+		var pose: Transform3D = rock.transform
+		pose.basis = pose.basis.scaled_local(Vector3(.94,.65,.72)*size)
+		rock_cells[cell].append(pose)
+		visual.free()
+	for poses in rock_cells.values():
+		Pines.batch(self,rock_mesh,poses,310.)
 	preload("res://world/highlands.gd").ridge(self)
 	buildings()
 	crossing()
@@ -173,8 +180,16 @@ func crossing():
 	var center: Vector3 = locations.Bridge
 	var bridge: = S.block(self, center - Vector3.UP * 0.1, Vector3(7, 0.2, 26), Color("715237"), "dirt")
 	bridge.rotation.y = - atan((road(107, true) - road(81, true)) / 26)
+	var boards := []
+	var plank := BoxMesh.new()
+	plank.size = Vector3(7,.05,.56)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("aa8051")
+	wood.roughness = .82
+	plank.material = wood
 	for i in 43:
-		S.box(bridge, Vector3(0, 0.11, i * 0.6 - 12.6), Vector3(7, 0.05, 0.56), Color("aa8051"))
+		boards.append(Transform3D(Basis.IDENTITY,Vector3(0,.11,i*.6-12.6)))
+	Pines.batch(bridge,plank,boards,310.)
 	for x in [-3.45, 3.45]:
 		S.block(bridge, Vector3(x, 0.49, 0), Vector3(0.13, 0.85, 26), Color("5d402c"))
 	waves = S.box(self, Vector3(0, 0.32, 56), Vector3(800, 0.025, 17), Color("599f9baf"))

@@ -2,7 +2,7 @@ extends RefCounted
 const Economy = preload("res://core/economy.gd")
 const Jobs = preload("res://core/jobs.gd")
 const EXTRA: = {"weather": 0, "fps": 0, "scale": 0, "follow": 1, "shadows": true, "speedometer": false, "lights": 0}
-const DEFAULT: = {"owned": [], "claimed": [], "paid_level": 1, "test_pack": false, "weather": 0, "fps": 0, "scale": 0, "follow": 1, "shadows": true, "speedometer": false, "lights": 0, "vehicle": 0, "builds": {}, "light": 0, "credits": 0, "xp": 0, "done": [], "found": [], "best": 0, "job": "", "index": 0, "pad": "Garage", "paint": 0, "tyres": false, "tune": false, "rack": true, "graphics": 0, "steering": 0, "sensitivity": 1, "layout": 0, "audio": true, "vibrate": false}
+const DEFAULT: = {"blur": false, "owned": [], "claimed": [], "paid_level": 1, "test_pack": false, "weather": 0, "fps": 0, "scale": 0, "follow": 1, "shadows": true, "speedometer": false, "lights": 0, "vehicle": 0, "builds": {}, "light": 0, "credits": 0, "xp": 0, "done": [], "found": [], "best": 0, "job": "", "index": 0, "pad": "Garage", "paint": 0, "tyres": false, "tune": false, "rack": true, "graphics": 0, "steering": 0, "sensitivity": 1, "layout": 0, "audio": true, "vibrate": false}
 var data: = DEFAULT.duplicate(true)
 var prefix: = "user://mica"
 var generation: = 0
@@ -50,7 +50,7 @@ func valid(p) -> bool:
 
 func encode(p: Dictionary, n: int) -> String:
 	var body: = JSON.stringify(p)
-	return JSON.stringify({"schema": 4, "generation": n, "payload": body, "sha256": ("4\n%d\n%s" % [n, body]).sha256_text()})
+	return JSON.stringify({"schema": 5, "generation": n, "payload": body, "sha256": ("5\n%d\n%s" % [n, body]).sha256_text()})
 
 func read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {}
@@ -63,13 +63,14 @@ func read(path: String) -> Dictionary:
 	for key in ["schema", "generation"]:
 		var value = env.get(key)
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or value != floor(value) or value < 0 or value > 2147483647: return {}
-	if env.schema > 4:
+	if env.schema > 5:
 		blocked = true
 		return {}
 	if typeof(env.get("payload")) != TYPE_STRING or typeof(env.get("sha256")) != TYPE_STRING: return {}
 	if ("%d\n%d\n%s" % [env.schema, env.generation, env.payload]).sha256_text() != env.sha256: return {}
 	if parser.parse(env.payload) != OK: return {}
 	var p = parser.data
+	if env.schema < 5 and typeof(p) == TYPE_DICTIONARY: p.merge({"blur": false})
 	if env.schema < 4 and typeof(p) == TYPE_DICTIONARY: p.merge({"owned": [], "claimed": [], "paid_level": 1, "test_pack": false})
 	if env.schema < 3 and typeof(p) == TYPE_DICTIONARY: p.merge(EXTRA)
 	if env.schema == 1 and typeof(p) == TYPE_DICTIONARY:

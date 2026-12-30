@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded;
 uniform sampler2D panorama : filter_linear, repeat_enable;
 uniform bool studio = false;
+uniform float wet = 0.;
 uniform float brightness = 1.;
 void fragment(){
 	vec3 r = normalize(mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL));
@@ -16,5 +17,5 @@ void fragment(){
 		float beam = smoothstep(.978,.999,cos(atan(r.x,r.z)*19.));
 		sheen = vec3(.28,.39,.47)*(.19*sky+.51*beam);
 	}
-	ALBEDO = (tint+sheen+light/(1.+light)*(.26*sky+.29*edge))*brightness;
+	ALBEDO = (tint+sheen+light/(1.+light)*(.26*sky+.29*edge+.14*wet))*brightness;
 }

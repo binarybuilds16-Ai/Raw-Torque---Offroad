@@ -4,6 +4,7 @@ uniform vec4 tint : source_color;
 uniform float brightness = 1.0;
 uniform bool studio = false;
 uniform sampler2D soil : source_color, repeat_enable, filter_linear_mipmap;
+uniform float wet = 0.;
 uniform float mud = 0.0;
 varying vec3 local;
 
@@ -26,7 +27,9 @@ void fragment() {
 	ALBEDO = tint.rgb*shade;
 	EMISSION = reflected*(.068+.26*edge)*brightness;
 	METALLIC = .29;
-	ROUGHNESS = .28;
+	ROUGHNESS = mix(.26,.125,wet);
+	EMISSION += reflected*wet*(.075+.18*edge);
+	ALBEDO *= 1.-wet*.12;
 	SPECULAR = .37;
 	if (mud > .001) {
 		vec2 uv_soil = vec2(local.x+local.z,local.y+.21*local.x)*.86;

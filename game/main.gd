@@ -23,6 +23,9 @@ var account: = preload("res://ui/account.gd").new()
 var store_note: = ""
 var selection: = ""
 var lamps: = SpotLight3D.new()
+var river := preload("res://world/ford_reflection.gd").new()
+var film := ColorRect.new()
+var grading := ShaderMaterial.new()
 var sun: = DirectionalLight3D.new()
 
 func _ready():
@@ -38,7 +41,9 @@ func _ready():
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("d9edff")
 	env.ambient_light_energy = 0.33
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.06
+	env.fog_sun_scatter = .18
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.36
 	env.fog_density = 0.0029
@@ -64,6 +69,13 @@ func _ready():
 	camera = Orbit.new()
 	camera.car = car
 	add_child(camera)
+	add_child(river)
+	if not world is Lab: river.bind(world.waves)
+	grading.shader = preload("res://world/film.gdshader")
+	film.material = grading
+	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(film)
+	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud = Hud.new()
 	hud.app = self
 	hud.car = car
@@ -178,7 +190,7 @@ func action(id):
 					car.reset(start)
 					camera.snap()
 					show_screen("")
-			elif id in ["weather", "fps", "scale", "follow", "shadows", "speedometer", "lights", "light", "paint", "tyres", "tune", "rack", "graphics", "steering", "sensitivity", "layout", "audio", "vibrate"]:
+			elif id in ["blur", "weather", "fps", "scale", "follow", "shadows", "speedometer", "lights", "light", "paint", "tyres", "tune", "rack", "graphics", "steering", "sensitivity", "layout", "audio", "vibrate"]:
 				var p = career.save.data.duplicate(true)
 				var limits: = {"weather": 3, "fps": 3, "scale": 4, "follow": 3, "lights": 3, "light": 3, "graphics": 6, "paint": 5, "steering": 3, "sensitivity": 3, "layout": 3}
 				if id == "paint":
@@ -277,11 +289,17 @@ func set_light(index: int):
 		sky_env.fog_density += 0.007 if p.weather == 1 else 0.021
 		sky_env.fog_light_color = Color("758392") if index != 2 else Color("25384a")
 	if not lab: world.material.set_shader_parameter("rain", p.weather == 1)
+	var wet := 1.0 if p.weather == 1 else 0.0
+	body.paint_material.set_shader_parameter("wet",wet)
+	if body.glazing: body.glazing.set_shader_parameter("wet",wet)
 
 func quality(value: int):
 	tier = clampi(value, 1, 5)
 	var p = career.save.data
 	rain.configure(p.weather == 1, tier, p.light)
+	film.visible = tier >= 3
+	grading.set_shader_parameter("blur",0.0)
+	if tier < 4: river.stop()
 	Engine.max_fps = (30 if tier < 3 else 60) if p.fps == 0 else [0, 30, 60][p.fps]
 	get_viewport().scaling_3d_scale = [0.0, 0.6, 0.75, 0.94, 1.0, 1.0][tier] if p.scale == 0 else [1.0, 0.7, 0.85, 1.0][p.scale]
 	sun.shadow_enabled = tier >= 2 and p.shadows
@@ -318,6 +336,9 @@ func show_screen(screen: String):
 	if menu == "account": account.leave()
 	if screen == "account": account.show()
 	menu = screen
+	if menu != "":
+		river.stop()
+		grading.set_shader_parameter("blur",0.0)
 	gallery.select(screen)
 	get_tree().paused = menu != ""
 	hud.queue_redraw()
@@ -330,6 +351,9 @@ func draw_menu(ui):
 
 func _process(dt):
 	timer -= dt
+	river.sync(camera,tier)
+	if film.visible and career.save.data.blur:
+		grading.set_shader_parameter("blur", .009*smoothstep(9.,24.,car.linear_velocity.length()) if not camera.inspection else 0.)
 	if rain.visible: rain.global_position = camera.global_position + Vector3.UP * 6.0 - camera.global_basis.z * 4.0
 	if not lab: world.material.set_shader_parameter("vehicle", car.position)
 	if career.save.data.graphics == 0:
