@@ -2,6 +2,7 @@ extends Control
 const TITLE = preload("res://art/BarlowCondensed-ExtraBoldItalic.ttf")
 const TEXT = preload("res://art/BarlowCondensed-SemiBold.ttf")
 const AMBER: = Color("ffae33")
+var still := false
 var elapsed: = 0.0
 var progress: = 0.0
 var stage: = "LOADING VEHICLES"
@@ -21,7 +22,7 @@ func line_text(y: float, text: String, px: int, color: Color):
 func _draw():
 	var center: = size * 0.5
 	draw_rect(Rect2(Vector2.ZERO, size), Color("101b20"))
-	var t: = elapsed
+	var t := 2.85 if still else elapsed
 	var reveal: = smoothstep(0.1, 1.6, t)
 	var sun: = center + Vector2(0, -64 + 85 * (1 - reveal))
 	draw_circle(sun, 115, Color("ffba54"), true, -1, true)

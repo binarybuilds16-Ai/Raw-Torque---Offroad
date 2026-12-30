@@ -24,10 +24,17 @@ void fragment() {
 		reflected = vec3(.42,.57,.69)*(.15+.42*horizon+.63*strip);
 	}
 	float shade = .61+.39*smoothstep(.02,.71,local.y);
+	// Fine orange-peel clearcoat. Fade the detail before it aliases at distance.
+	vec2 q=vec2(local.x+local.z,local.y)*5.5;
+	float peel=(texture(soil,q).r-.29)*(1.-smoothstep(.02,.12,length(fwidth(q))));
+	float fresnel=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),5.);
 	ALBEDO = tint.rgb*shade;
 	EMISSION = reflected*(.068+.26*edge)*brightness;
 	METALLIC = .29;
-	ROUGHNESS = mix(.26,.125,wet);
+	ROUGHNESS = clamp(mix(.27,.135,wet)+peel*.22,.10,.41);
+	EMISSION += reflected*(.026+.12*fresnel);
+	AO=shade;
+	AO_LIGHT_AFFECT=.18;
 	EMISSION += reflected*wet*(.075+.18*edge);
 	ALBEDO *= 1.-wet*.12;
 	SPECULAR = .37;

@@ -5,6 +5,7 @@ var pitch: = 0.168
 var distance: = 6.8
 var boom: = 6.8
 var delay: = 0.0
+var stable := false
 var hood: = false
 var follow_rate: = 3.4
 var query: = PhysicsShapeQueryParameters3D.new()
@@ -45,12 +46,13 @@ func _physics_process(dt):
 		var eye: Vector3 = car.to_global([Vector3(0, 1.09, -1.24), Vector3(0, 1.12, -1.14), Vector3(0, 0.97, - 0.76), Vector3(0, 0.87, - 0.801)][car.model])
 		global_transform = Transform3D(car.global_basis, eye)
 		rotate_object_local(Vector3.RIGHT, - 0.17)
-		rotate_object_local(Vector3.BACK, - clampf(car.rotation.z * 0.4, - 0.19, 0.19))
+		if stable: rotation.z = 0.
+		else: rotate_object_local(Vector3.BACK, - clampf(car.rotation.z * 0.4, - 0.19, 0.19))
 		return
 	delay -= dt
 	if delay <= 0 and car.linear_velocity.length() > 0.8 and not inspection:
 		yaw = lerp_angle(yaw, car.rotation.y, 1 - exp( - dt * follow_rate))
-	var focus: Vector3 = car.global_position + Vector3.UP * 0.94 + car.linear_velocity.limit_length(10) * 0.12
+	var focus: Vector3 = car.global_position + Vector3.UP * 0.94 + car.linear_velocity.limit_length(10) * (0. if stable else .12)
 	if inspection: focus = car.to_global(Vector3(car.spec.track * 0.5, -0.18, car.spec.wheelbase * 0.5))
 	target = target.lerp(focus, 1 - exp( - dt * 14))
 	var arm: = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
@@ -63,4 +65,4 @@ func _physics_process(dt):
 	boom = minf(safe, lerpf(boom, safe, 1 - exp( - dt * 5)))
 	global_position = target + arm * boom
 	look_at(target, Vector3.UP)
-	rotate_object_local(Vector3.BACK, clampf(car.rotation.z * 0.15, -0.09, 0.09))
+	if not stable: rotate_object_local(Vector3.BACK, clampf(car.rotation.z * 0.15, -0.09, 0.09))

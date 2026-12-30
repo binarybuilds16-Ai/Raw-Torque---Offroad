@@ -8,6 +8,9 @@ var active: = true
 var game
 
 func _ready():
+	var profile := preload("res://core/profile.gd").new()
+	profile.restore()
+	intro.still = profile.data.reduced_motion
 	var layer: = CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -42,11 +45,12 @@ func _ready():
 	game.hud.set_process_input(false)
 	intro.progress = 1
 	intro.stage = "READY"
-	while intro.elapsed < 2.85 and not skip:
+	while intro.elapsed < 2.85 and not skip and not intro.still:
 		await get_tree().process_frame
-	var fade: = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade.tween_property(intro, "modulate:a", 0.0, 0.36)
-	await fade.finished
+	if not intro.still:
+		var fade: = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		fade.tween_property(intro, "modulate:a", 0.0, 0.36)
+		await fade.finished
 	game.hud.set_process_input(true)
 	active = false
 	layer.queue_free()

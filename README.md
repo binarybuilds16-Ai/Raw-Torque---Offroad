@@ -6,6 +6,14 @@ The primary project is the game recovered from the verified v0.4.0 Android debug
 
 See [recovery notes](docs/RECOVERY.md) for scope, provenance and limitations. The separate [lighting prototype](archive/lighting-lab/prototype/) is preserved for comparison. It is unrelated to player progression.
 
+## Android preview 0.6.0
+
+Run `tools/android_debug.sh` with the setup below to produce the ARM64 debug APK and ZIP in `build/`. The local preview uses the 0.5.0 package and signing identity. Keep the original 0.4.0 installed separately. Saves migrate to schema 6. Avoid downgrading after saving.
+
+In Garage, drag the vehicle view or use Rotate View. Tap Light for Neutral, Ice or Sunset. In Settings, select reduced motion to suppress intro movement, home drift, camera roll and speed blur. Turning blur back on restores normal motion. See [graphics checks and device test plan](docs/SHOWROOM.md).
+
+![Mica in the Ice studio](docs/studio.png)
+
 ## Android preview 0.5.0
 
 [Download the ARM64 debug APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.5.0.apk) and compare its SHA-256 with [the checksum](archive/android/SHA256SUMS). Keep the original game installed. This build has a new debug certificate and separate application ID `com.binarybuilds.rawtorque.preview`. Android stores its progress separately. The preview starts a fresh profile. The account prototype has no server and the export omits Internet permission.

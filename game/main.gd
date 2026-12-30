@@ -22,6 +22,7 @@ const Economy = preload("res://core/economy.gd")
 var account: = preload("res://ui/account.gd").new()
 var store_note: = ""
 var selection: = ""
+var beams := preload("res://physics/headlights.gd").new()
 var lamps: = SpotLight3D.new()
 var river := preload("res://world/ford_reflection.gd").new()
 var film := ColorRect.new()
@@ -87,6 +88,7 @@ func _ready():
 	add_child(gallery)
 	add_child(rain)
 	car.add_child(lamps)
+	car.add_child(beams)
 	lamps.position = Vector3(0, 0.39, -2.26)
 	lamps.spot_range = 36
 	lamps.spot_angle = 35
@@ -102,6 +104,7 @@ func notify(msg):
 	timer = 2.0
 
 func action(id):
+	if hud and not menu.is_empty(): hud.queue_redraw()
 	if feedback: feedback.cue(1.0, -12, true)
 	match id:
 		"descent":
@@ -158,6 +161,7 @@ func action(id):
 			if career.commit(p):
 				apply_options()
 				recover()
+		"studio": gallery.bay.apply((gallery.bay.lighting+1)%3)
 		"rotate": gallery.angle += PI / 3
 		"drive": show_screen("")
 		"back": show_screen(origin_screen)
@@ -190,7 +194,7 @@ func action(id):
 					car.reset(start)
 					camera.snap()
 					show_screen("")
-			elif id in ["blur", "weather", "fps", "scale", "follow", "shadows", "speedometer", "lights", "light", "paint", "tyres", "tune", "rack", "graphics", "steering", "sensitivity", "layout", "audio", "vibrate"]:
+			elif id in ["reduced_motion", "blur", "weather", "fps", "scale", "follow", "shadows", "speedometer", "lights", "light", "paint", "tyres", "tune", "rack", "graphics", "steering", "sensitivity", "layout", "audio", "vibrate"]:
 				var p = career.save.data.duplicate(true)
 				var limits: = {"weather": 3, "fps": 3, "scale": 4, "follow": 3, "lights": 3, "light": 3, "graphics": 6, "paint": 5, "steering": 3, "sensitivity": 3, "layout": 3}
 				if id == "paint":
@@ -198,16 +202,16 @@ func action(id):
 					while not Economy.paint_ok(p, p.paint): p.paint = (p.paint + 1) % 7
 				elif id in limits: p[id] = (p[id] + 1) % limits[id]
 				else: p[id] = not p[id]
+				if id == "reduced_motion" and p.reduced_motion: p.blur = false
+				if id == "blur" and p.blur: p.reduced_motion = false
 				if career.commit(p):
 					if id in ["tyres", "tune", "rack"]: career.record_ok = false
 					if id == "lights":
 						set_light(p.light)
 						return
 					if id in ["fps", "graphics", "scale"]:
-						frame_sum = 0.0
-						samples = 0
-						upgrade_windows = 0
-						max_auto = 5
+						adaptive.reset()
+						adaptive.cooldown = 0.
 						if id == "graphics" and p.graphics == 0: tier = 3
 					apply_options()
 
@@ -218,10 +222,8 @@ var feedback
 var lab: = false
 static var switch_lab: = false
 var tier: = 3
-var frame_sum: = 0.0
-var samples: = 0
-var upgrade_windows: = 0
-var max_auto: = 5
+var adaptive := preload("res://core/adaptive.gd").new()
+var target_fps := 60
 var goal
 var previous_speed: = 0.0
 
@@ -233,6 +235,7 @@ func setup():
 		push_error("Invalid route catalogue")
 		return
 	career.save.restore()
+	if OS.has_feature("mobile") and OS.get_processor_count() <= 4: tier = 2
 	apply_options()
 	if not lab:
 		goal = Label3D.new()
@@ -264,6 +267,7 @@ func apply_options():
 	car.center_of_mass = Vector3(0, -0.04, 0.04) if body.cargo.visible else Vector3(0, -0.15, 0)
 	hud.steering = p.steering
 	hud.offset = p.layout * 42
+	camera.stable = p.reduced_motion
 	camera.follow_rate = [1.9, 3.4, 6.2][p.follow]
 	camera.sensitivity = [0.7, 1.0, 1.35][p.sensitivity]
 	AudioServer.set_bus_mute(0, not p.audio)
@@ -283,6 +287,7 @@ func set_light(index: int):
 	lamps.visible = (index != 0 or p.weather != 0) if p.lights == 0 else p.lights == 1
 	lamps.position.z = - Fleet.LENGTHS[car.model] * 0.5 - 0.18
 	body.set_lamps(lamps.visible)
+	beams.configure(car.model,lamps.visible,p.weather,tier)
 	if p.weather != 0:
 		sun.light_energy *= 0.54 if p.weather == 1 else 0.69
 		sky_env.sky.sky_material.energy_multiplier *= 0.61
@@ -297,10 +302,12 @@ func quality(value: int):
 	tier = clampi(value, 1, 5)
 	var p = career.save.data
 	rain.configure(p.weather == 1, tier, p.light)
+	beams.configure(car.model,lamps.visible,p.weather,tier)
 	film.visible = tier >= 3
 	grading.set_shader_parameter("blur",0.0)
 	if tier < 4: river.stop()
-	Engine.max_fps = (30 if tier < 3 else 60) if p.fps == 0 else [0, 30, 60][p.fps]
+	target_fps = (30 if tier < 3 else 60) if p.fps == 0 else [0, 30, 60][p.fps]
+	Engine.max_fps = target_fps if menu.is_empty() else 30
 	get_viewport().scaling_3d_scale = [0.0, 0.6, 0.75, 0.94, 1.0, 1.0][tier] if p.scale == 0 else [1.0, 0.7, 0.85, 1.0][p.scale]
 	sun.shadow_enabled = tier >= 2 and p.shadows
 	sun.directional_shadow_max_distance = 15 + tier * 13
@@ -336,6 +343,8 @@ func show_screen(screen: String):
 	if menu == "account": account.leave()
 	if screen == "account": account.show()
 	menu = screen
+	adaptive.reset()
+	Engine.max_fps = target_fps if screen.is_empty() else 30
 	if menu != "":
 		river.stop()
 		grading.set_shader_parameter("blur",0.0)
@@ -356,24 +365,9 @@ func _process(dt):
 		grading.set_shader_parameter("blur", .009*smoothstep(9.,24.,car.linear_velocity.length()) if not camera.inspection else 0.)
 	if rain.visible: rain.global_position = camera.global_position + Vector3.UP * 6.0 - camera.global_basis.z * 4.0
 	if not lab: world.material.set_shader_parameter("vehicle", car.position)
-	if career.save.data.graphics == 0:
-		frame_sum += dt
-		samples += 1
-		if frame_sum >= 4:
-			var fps: = samples / frame_sum
-			var cap: = Engine.max_fps
-			if fps < cap * 0.85 and tier > 1:
-				max_auto = maxi(1, tier - 1)
-				upgrade_windows = 0
-				quality(max_auto)
-			elif fps > cap * 0.976:
-				upgrade_windows += 1
-				if upgrade_windows >= 3 and tier < max_auto:
-					quality(tier + 1)
-					upgrade_windows = 0
-			else: upgrade_windows = 0
-			samples = 0
-			frame_sum = 0
+	if career.save.data.graphics == 0 and menu.is_empty():
+		var next := adaptive.tick(tier,target_fps)
+		if next != tier: quality(next)
 
 func _physics_process(_dt):
 	var speed: float = car.linear_velocity.length()

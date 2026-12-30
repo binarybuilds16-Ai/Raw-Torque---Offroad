@@ -8,6 +8,8 @@ var mirror: SubViewport
 var eye: Camera3D
 var active := false
 var skip := false
+var last_eye := Transform3D.IDENTITY
+var last_fov := 0.
 
 func bind(waves: MeshInstance3D) -> void:
 	surface = waves
@@ -46,10 +48,14 @@ func sync(camera: Camera3D, tier: int) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var dims := Vector2i(width, maxi(1,roundi(width*view.y/view.x)))
 	if mirror.size != dims: mirror.size = dims
+	elif active and camera.global_transform.is_equal_approx(last_eye) and camera.fov == last_fov:
+		return
 	elif active and skip:
 		skip = false
 		return
 	skip = true
+	last_eye = camera.global_transform
+	last_fov = camera.fov
 	active = true
 	var flip := Basis.from_scale(Vector3(1,-1,1))
 	pos.y = plane.y*2.-pos.y

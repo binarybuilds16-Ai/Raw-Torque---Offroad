@@ -86,7 +86,8 @@ static func menu(app, ui):
 		tile(ui, "back", Rect2(x, y + 594, 153, 55), "BACK")
 		tile(ui, "drive", Rect2(end - 196, y + 577, 196, 72), "DRIVE", "AUTO-SAVED", true)
 		text(ui, x + 205, y + 631, "Switching vehicles returns to the last checkpoint.", 18, SOFT)
-		if app.body.mud > 0.001: tile(ui, "wash", Rect2(end - 368, y + 7, 164, 52), "WASH", "", true)
+		if app.body.mud > 0.001: tile(ui, "wash", Rect2(end - 567, y + 7, 164, 52), "WASH", "", true)
+		tile(ui, "studio", Rect2(end - 391, y + 7, 188, 52), "LIGHT  /  "+["NEUTRAL","ICE","SUNSET"][app.gallery.bay.lighting])
 		tile(ui, "rotate", Rect2(end - 191, y + 7, 191, 52), "ROTATE VIEW")
 	else:
 		text(ui, x, y + 38, "RAW TORQUE    /    DRIVER LOG", 19, GOLD)
@@ -113,7 +114,7 @@ static func settings(app, ui):
 	shade(ui)
 	ui.draw_rect(Rect2(x - 15, y - 12, width + 30, 673), Color("0b151bf3"))
 	text(ui, x, y + 53, "SETTINGS", 58, WHITE, true)
-	text(ui, x + 235, y + 45, "TAP TO CYCLE    /    SAVED LOCALLY", 19, GOLD)
+	tile(ui, "reduced_motion", Rect2(x+width-501,y+3,258,66), "MOTION   /   "+("REDUCED" if p.reduced_motion else "FULL"))
 	tile(ui, "blur", Rect2(x+width-231,y+3,231,66), "SPEED BLUR   /   " + ("ON" if p.blur else "OFF"))
 	var entries: = [
 		["graphics", "QUALITY", app.Screens.TIERS[p.graphics]], ["fps", "FRAME LIMIT", ["Auto", "30 FPS", "60 FPS"][p.fps]], ["scale", "3D RESOLUTION", ["Preset", "70%", "85%", "100%"][p.scale]], 
@@ -125,7 +126,7 @@ static func settings(app, ui):
 		var row = entries[i]
 		tile(ui, row[0], Rect2(x + (i % 3) * step, y + 82 + int(i / 3) * 97, step - 12, 86), row[2].to_upper(), row[1])
 	tile(ui, "back", Rect2(x + 2 * step, y + 470, step - 12, 86), "BACK", "RETURN", true)
-	var status: = "%s    /    %d FPS LIMIT    /    %d%% RESOLUTION" % [app.Screens.TIERS[app.tier].to_upper(), Engine.max_fps, roundi(ui.get_viewport().scaling_3d_scale * 100)]
+	var status: = "%s    /    %d FPS LIMIT    /    %d%% RESOLUTION" % [app.Screens.TIERS[app.tier].to_upper(), app.target_fps, roundi(ui.get_viewport().scaling_3d_scale * 100)]
 	text(ui, x, y + 600, status, 22, WHITE)
 	var note: = "Speed blur requires Medium or higher. Reflections at the ford require High or Ultra."
 	if app.career.error or app.career.save.warning != "": note = "Settings could not be saved." if app.career.error else app.career.save.warning

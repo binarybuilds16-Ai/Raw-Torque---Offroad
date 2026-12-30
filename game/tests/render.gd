@@ -11,10 +11,19 @@ func snap(label: String):
 func run():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../build/new"))
 	var app = preload("res://main.tscn").instantiate()
+	app.career.save.prefix = "user://render-test-"+str(Time.get_ticks_usec())
 	root.add_child(app)
 	await snap("home")
 	app.action("garage")
 	await snap("garage")
+	app.action("studio")
+	app.action("rotate")
+	for i in 20: app.gallery.update_view(1./60.)
+	await snap("ice")
+	app.action("studio")
+	app.action("vehicle_next")
+	await snap("sunset")
+	app.action("vehicle_prev")
 	app.action("drive")
 	app.career.save.data.graphics = 5
 	app.career.save.data.weather = 1

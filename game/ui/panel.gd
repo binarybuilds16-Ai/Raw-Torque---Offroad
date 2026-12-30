@@ -13,11 +13,14 @@ var points: = {}
 var steering: = 0
 var offset: = 0.0
 var debug: = false
+var info := StyleBoxFlat.new()
 var margin: = 22.0
 var wheel_turn: = 0.0
 var accel: = 0.0
 
 func _ready():
+	info.bg_color = BG
+	info.set_corner_radius_all(6)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -92,9 +95,6 @@ func _draw():
 	draw_arc(center, 48, 2.35, 2.35 + 4.73 * car.rpm / 5600, 35, GOLD, 4, true)
 	label(center + Vector2(-44, 5), "%02d" % roundi(car.linear_velocity.length() * (2.23694 if app.career.save.data.speedometer else 3.6)), 36, PALE, 88)
 	label(center + Vector2(-44, 26), "MPH" if app.career.save.data.speedometer else "KM/H", 12, MUTED, 88)
-	var info: = StyleBoxFlat.new()
-	info.bg_color = BG
-	info.set_corner_radius_all(6)
 	draw_style_box(info, Rect2(x + 114, 33, 154, 77))
 	label(Vector2(x + 125, 63), "R" if car.reverse else "D%d" % car.gear, 23, GOLD)
 	label(Vector2(x + 177, 61), "%d L" % roundi(car.fuel), 16)
@@ -214,5 +214,7 @@ func _physics_process(dt):
 	car.throttle = accel if car.brake == 0 else 0.0
 
 func _process(dt):
-	if app.gallery and app.menu in ["home", "garage"]: app.gallery.update_view(dt)
-	queue_redraw()
+	if app.gallery and app.menu in ["home", "garage"]:
+		app.gallery.update_view(dt)
+	if app.menu.is_empty() or app.menu == "account":
+		queue_redraw()

@@ -81,6 +81,7 @@ func _ready():
 			if loader and cells % 2 == 0:
 				loader.progress = 0.34 + 0.5 * cells / 130.0
 				await get_tree().process_frame
+	var posts := {}
 	for point in [["Garage", 0], ["Fork", 32], ["Ford", 106], ["Mud", 154], ["Ridge", 231], ["Lookout", 267], ["Bridge", 94], ["Spur", 166], ["Timber", 344], ["Quarry", 464], ["Pines", 508], ["Saddle", 608], ["Summit", 734], ["Dunes", -54], ["Bowl", -134], ["Salt", -209]]:
 		var d: float = point[1]
 		var alt: bool = point[0] in ["Bridge", "Spur", "Pines"]
@@ -90,9 +91,9 @@ func _ready():
 		for side in [-1, 1]:
 			var stake: Vector3 = pos + Vector3(side * 3.65, 0, 0)
 			anchors.append(stake + Vector3.UP)
-			S.box(self, stake + Vector3.UP * 0.55, Vector3(0.112, 1.6, 0.112), Color("392e22"))
-			S.box(self, stake + Vector3.UP * 1.2, Vector3(0.126, 0.21, 0.126), Color("e98d14"))
-			S.box(self, stake + Vector3.UP * 1.02, Vector3(0.126, 0.055, 0.126), Color("fff8df"))
+			post_piece(posts, stake + Vector3.UP * 0.55, Vector3(0.112, 1.6, 0.112), Color("392e22"))
+			post_piece(posts, stake + Vector3.UP * 1.2, Vector3(0.126, 0.21, 0.126), Color("e98d14"))
+			post_piece(posts, stake + Vector3.UP * 1.02, Vector3(0.126, 0.055, 0.126), Color("fff8df"))
 	for j in 10:
 		var d: = 171 + j * 2
 		var x: = road(d) + 1.55 * sin(j * 2.2)
@@ -124,17 +125,36 @@ func _ready():
 	for d in range(-24, -220, -10):
 		for side in [-1, 1]:
 			var post: = at(road(d) + side * 4.7, d)
-			S.box(self, post + Vector3.UP * 0.65, Vector3(0.09, 1.85, 0.09), Color("422815"))
-			S.box(self, post + Vector3.UP * 1.47, Vector3(0.42, 0.228, 0.065), Color("f98d25"))
+			post_piece(posts, post + Vector3.UP * 0.65, Vector3(0.09, 1.85, 0.09), Color("422815"))
+			post_piece(posts, post + Vector3.UP * 1.47, Vector3(0.42, 0.228, 0.065), Color("f98d25"))
 			anchors.append(post + Vector3.UP)
 	for d in range(626, 741, 12):
 		for side in [-1, 1]:
 			var foot: = at(road(d) + side * 4.6, d)
-			S.box(self, foot + Vector3.UP * 0.6, Vector3(0.08, 1.9, 0.08), Color("da421d"))
-			S.box(self, foot + Vector3.UP * 1.35, Vector3(0.085, 0.2, 0.085), Color("fff3ce"))
+			post_piece(posts, foot + Vector3.UP * 0.6, Vector3(0.08, 1.9, 0.08), Color("da421d"))
+			post_piece(posts, foot + Vector3.UP * 1.35, Vector3(0.085, 0.2, 0.085), Color("fff3ce"))
 			anchors.append(foot + Vector3.UP)
+	for cell in posts:
+		var tool: SurfaceTool = posts[cell]
+		var group := MeshInstance3D.new()
+		group.mesh = tool.commit()
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = .82
+		group.material_override = mat
+		group.visibility_range_end = 260.
+		add_child(group)
 	loader = null
 	generated.emit()
+
+func post_piece(posts: Dictionary, pos: Vector3, size: Vector3, tint: Color):
+	var cell := floori(pos.z/64.)
+	if not posts.has(cell):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		posts[cell] = tool
+	preload("res://world/lodge.gd").board(posts[cell],pos,size,tint)
+
 
 func scatter(chunk, x0, z0):
 	var poses: = []

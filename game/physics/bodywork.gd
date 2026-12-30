@@ -81,18 +81,12 @@ func _ready():
 		var hub: = Node3D.new()
 		add_child(hub)
 		hubs.append(hub)
-		var shock: = Node3D.new()
+		var shock := MeshInstance3D.new()
+		shock.mesh = preload("res://physics/coilover.gd").mesh()
+		shock.visibility_range_end = 13.
+		shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(shock)
 		dampers.append(shock)
-		for upper in [false, true]:
-			var shaft: = CylinderMesh.new()
-			shaft.radial_segments = 10
-			shaft.top_radius = 0.043 if upper else 0.026
-			shaft.bottom_radius = shaft.top_radius
-			shaft.height = 0.58
-			var part = S.mesh(shock, shaft, Vector3.UP * (0.21 if upper else - 0.21), Color("cf7121" if upper else "a4b3b6"))
-			part.material_override.metallic = 0.53
-			part.material_override.roughness = 0.31
 		arms.append(S.box(self, Vector3.ZERO, Vector3(1, 0.061, 0.092), Color("2c3436")))
 	set_wheels(false)
 	_process(0.0)
