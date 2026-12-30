@@ -18,3 +18,4 @@ check_suite progression 100 PROGRESSION
 check_suite recovery 2600 RECOVERY
 check_suite layout 300 LAYOUT
 check_suite systems_v2 120 SYSTEMS_V2
+check_suite systems_v2_expansion 120 SYSTEMS_V2_EXPANSION
