@@ -1,0 +1,21 @@
+# Perfetto capture config for Raw Torque : Offroad 2.0 (ARM64 Android, e.g. vivo V25 Pro)
+buffers: {
+    size_kb: 65536
+    fill_policy: DISCARD
+}
+data_sources: {
+    config {
+        name: "linux.ftrace"
+        ftrace_config {
+            ftrace_events: "sched/sched_switch"
+            ftrace_events: "power/cpu_frequency"
+            ftrace_events: "thermal/thermal_temperature"
+        }
+    }
+}
+data_sources: {
+    config {
+        name: "android.surfaceflinger.frametimeline"
+    }
+}
+duration_ms: 30000

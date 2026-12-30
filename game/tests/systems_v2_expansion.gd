@@ -64,3 +64,25 @@ func test_weather_audio_and_services():
 
 	assert(not OptionalServices.online_enabled(), "Online services must stay disabled by default")
 	assert(OptionalServices.sync_status() == "offline_only")
+	var conflict := OptionalServices.resolve_save_conflict({"generation": 2, "sha256": "abc"}, {"generation": 3, "sha256": "def"})
+	assert(conflict.winner == "remote")
+	var tie := OptionalServices.resolve_save_conflict({"generation": 4, "sha256": "abc"}, {"generation": 4, "sha256": ""})
+	assert(tie.winner == "local")
+	OptionalServices.clear_queue()
+	assert(OptionalServices.queue_score("vs_01_first_tracks", 420, "Gold"))
+	assert(OptionalServices.flush_queue_offline() == 1)
+	assert(OptionalServices.entitlement_active("kestrel", ["kestrel"]))
+	assert(not OptionalServices.entitlement_active("ocean", ["kestrel"]))
+
+	var VM = preload("res://physics/vehicle_meshes.gd")
+	for m in [4, 5, 6, 7]:
+		var shell: Node3D = VM.build(m)
+		var found_paint := false
+		var found_glass := false
+		for child in shell.get_children():
+			if child is MeshInstance3D and child.mesh and child.mesh.surface_get_material(0):
+				var nm: String = child.mesh.surface_get_material(0).resource_name
+				if nm.begins_with("Paint"): found_paint = true
+				if nm.begins_with("Glass"): found_glass = true
+		assert(found_paint and found_glass, "Procedural mesh %d missing Paint/Glass surfaces" % m)
+		shell.free()

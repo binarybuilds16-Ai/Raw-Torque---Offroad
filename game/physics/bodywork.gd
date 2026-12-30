@@ -23,11 +23,12 @@ var cargo
 func _ready():
 	car = get_parent()
 	name = "Bodywork"
-	var shell = Fleet.MODELS[car.model].instantiate()
+	var shell = preload("res://physics/vehicle_meshes.gd").build(car.model) if car.model >= 4 else Fleet.MODELS[car.model].instantiate()
 	add_child(shell)
 	for mesh in shell.find_children("*", "MeshInstance3D", true, false):
 		for slot in mesh.mesh.get_surface_count():
 			var material = mesh.get_active_material(slot)
+			if not material: continue
 			if material.resource_name.begins_with("Glass"):
 				glazing = ShaderMaterial.new()
 				glazing.shader = preload("res://art/glass.gdshader")
@@ -77,7 +78,8 @@ func _ready():
 	if car.model != 0: plate.position = Vector3(0, 0.24, 2.404 if car.model == 1 else 1.824)
 	add_child(plate)
 	axle = S.box(self, Vector3.ZERO, Vector3(1.65, 0.11, 0.13), Color("192328"))
-	for i in 4:
+	var w_count: int = int(car.wheel_count) if "wheel_count" in car else 4
+	for i in w_count:
 		var hub: = Node3D.new()
 		add_child(hub)
 		hubs.append(hub)
@@ -141,7 +143,7 @@ func _process(dt):
 	if not is_instance_valid(car): return
 	if tail and car is RigidBody3D:
 		tail.emission_energy_multiplier = 3.2 if car.brake > 0 or car.assist_brake > 0.01 or car.park else 0.13
-	for i in 4:
+	for i in hubs.size():
 		hubs[i].position = car.mounts[i] - Vector3.UP * (car.spec.rest - (car.spec.mass_kg * 2.45 / car.spec.spring if dt == 0 else car.travel[i]))
 		var side: = signf(hubs[i].position.x)
 		var foot: Vector3 = hubs[i].position - Vector3.RIGHT * side * 0.208
