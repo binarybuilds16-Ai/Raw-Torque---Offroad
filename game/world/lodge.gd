@@ -6,6 +6,14 @@ static func dress(parent: Node, p: Vector3):
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wood: = Color("865033")
 	var iron: = Color("21292c")
+	var stone := Color("665e57")
+	board(tool,Vector3(-2.53,5.04,-1.83),Vector3(.72,2.61,.78),stone)
+	board(tool,Vector3(-2.53,6.36,-1.83),Vector3(.92,.17,.98),iron)
+	for i in 7:
+		board(tool,Vector3(-2.53,4.64+i*.24,-1.83),Vector3(.74,.028,.80),iron)
+	for side in [-1.,1.]:
+		board(tool,Vector3(side*3.68,3.04,3.48),Vector3(.09,.12,.23),Color("ffc36d"))
+		board(tool,Vector3(side*3.68,3.15,3.48),Vector3(.34,.095,.36),iron)
 	var beam: = Color("48362a")
 	for i in 18:
 		var y: = i * 0.246 - 0.41

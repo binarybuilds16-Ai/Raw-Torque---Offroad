@@ -6,11 +6,15 @@ The primary project is the game recovered from the verified v0.4.0 Android debug
 
 See [recovery notes](docs/RECOVERY.md) for scope, provenance and limitations. The separate [lighting prototype](archive/lighting-lab/prototype/) is preserved for comparison. It is unrelated to player progression.
 
-## Android preview 0.7.1
+## Android preview 0.8.0
 
-[ARM64 APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.7.1.apk) · [Parallel APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.7.1-parallel.apk) · [Checksums](archive/android/SHA256SUMS)
+[ARM64 APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.8.0.apk) · [Parallel APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.8.0-parallel.apk) · [Checksums](archive/android/SHA256SUMS)
 
-Use the standard APK for a new installation or to update the archived 0.5.0 or 0.6.1 previews. **Keep 0.7.0 installed.** Its certificate differs. Install the parallel APK alongside it as Raw Torque 2.0 Test. That package has a separate profile and cannot import existing progress. Both packages are offline debug builds.
+Use the standard APK for a new installation or to update the archived 0.5.0 or 0.6.1 previews, or the standard 0.7.1 preview. **Keep 0.7.0 installed.** Its certificate differs. Install the parallel APK alongside it as Raw Torque 2.0 Test. That package has a separate profile and cannot import existing progress. Both packages are offline debug builds.
+
+Use the parallel APK to update the parallel 0.7.1 installation. Try the Bridge Sprint under Classic Contracts to inspect the bridge, or First Tracks under Challenges to explore the ford.
+
+![Atlas on Mossgate bridge](docs/mossgate-bridge.png)
 
 Open Garage → Fleet or Upgrades, Settings → Touch Setup, and Challenges → Classic Contracts. Tap the camera icon while driving to cycle views.
 

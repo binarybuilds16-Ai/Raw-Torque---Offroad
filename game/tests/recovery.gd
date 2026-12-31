@@ -104,6 +104,22 @@ func run():
 	save.blocked = false
 	app.action("service")
 	assert(app.menu.is_empty() and app.car.damage == 0. and app.car.fuel == 65.)
+	var ring = app.world.ring
+	var garage_cell: Vector2i = ring.planner.chunk_coord(app.world.spawn)
+	var original: int = ring.resident[garage_cell].get_child_count()
+	assert(ring.resident.size() == 49 and ring.horizon.size() == 130)
+	for pad in ["Summit","Salt","Bridge","Garage"]:
+		save.data.pad = pad
+		app.recover()
+		var cell: Vector2i = ring.planner.chunk_coord(app.world.locations[pad])
+		assert(ring.resident.has(cell) and not ring.horizon[cell].visible)
+		if pad=="Summit": assert(not ring.resident.has(garage_cell) and ring.horizon[garage_cell].visible)
+		for frame in 45: await physics_frame
+		assert(app.car.position.is_finite() and absf(app.car.position.y-app.world.locations[pad].y)<2.)
+		assert(app.car.loads.max()>0 and ring.resident.size()<=ring.planner.MAX_CACHED_CHUNKS)
+	assert(ring.resident[garage_cell].get_child_count()==original)
+	assert(app.feedback.track.multimesh.visible_instance_count<=app.feedback.PRINT_LIMIT)
+	print("Terrain ring verified across Summit, Salt, Bridge and Garage")
 	app.career.pending = 80
 	app.career.record_ok = true
 	app.hud.fingers[2] = "gas"

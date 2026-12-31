@@ -1,5 +1,12 @@
 # Raw Torque : Offroad 2.0 — Development Progress
 
+## 0.8.0 · Mossgate terrain and scenery
+
+- Phases 5 and 8 are in integration. The 130-cell map now retains coarse non-colliding terrain for the horizon and creates detailed terrain, tree groups and collision meshes around the player. The planner covers a 7 × 7 neighborhood plus velocity lookahead. The 3 × 3 safety area is built immediately, including during recovery. Other missing cells load one per physics tick. Coordinate seeds keep groves stable across eviction. Graphics changes propagate to existing and new tree groups.
+- Added mixed birch and pine groves, ridged hills, curved shoreline, variable ford depth, shallows, stone clusters, planked bridge rails and supports, lodge detailing and site-specific signs. Twelve rock garden slabs use convex collision based on the visible stone shapes. Phase 4 now draws bounded tread impressions along wheel contact paths, including the Atlas middle axle. Visual prints are session-only. Phase 9 adds batched Atlas cab, chassis and bed trim.
+- Godot 4.8 passed all five suites without error lines. The recovery suite verifies wheel contact after Summit, Salt, Bridge and Garage moves. A separate headless planner sweep sampled 402 positions along the two routes and observed a peak of 49 resident detailed cells. Run `godot --headless --path game --script ../tools/stream_sweep.gd --quit-after 180` and check for STREAM SWEEP PASSED. This verifies coverage, not traversal under vehicle physics. Software-rendered views inspected at 960 × 540 included Atlas, Bridge, Ford and Mud.
+- Remaining work includes profiling Android frame spikes during chunk construction, budgeting asynchronous mesh preparation, improving horizon transitions and validating complete drives across both routes. Rocks outside the technical garden, bridge, verges and buildings still use static placement. No phone performance data or cross-session rut persistence is claimed.
+
 ## 0.7.1 integration checkpoint
 
 - Phases 3 and 6 now run in the game. The camera button cycles chase, hood, driver-eye and inspection. Settings → Touch Setup offers nine independent adjustments. Auto can reach Potato and recover through Ultra. Saved graphics values use 0 for Auto and 1–6 for the six presets. The internal renderer still uses 0–5 for Potato through Ultra.
@@ -16,10 +23,10 @@
 | 2 | Advanced Modular Vehicle Physics | Core Complete | Modular engine, transmission, suspension, tyre, winch/damage; 4×4 & 6×6 support |
 | 3 | Camera, Controls & HUD | Core Complete | Cockpit + cycle camera modes, `control_config.gd`, clinometer & multi-wheel telemetry |
 | 4 | Terrain & Surface Simulation | Core Complete | Sparse mud deformation grid & 14-type obstacle library |
-| 5 | Mossgate Reconstruction | Planned (Asset Phase) | Existing Mossgate chunk scene preserved; Blender/PBR upgrades pending |
+| 5 | Mossgate Reconstruction | In integration | Mixed groves, curved ford, bridge and lodge pass. Blender polish pending |
 | 6 | Graphics & 7 Quality Modes | Config Complete | `graphics/quality_presets.gd` (Auto + Potato..Ultra) |
 | 7 | Vertical Slice (10 Challenges) | Data Complete | 10 Mossgate vertical-slice challenges defined and validated |
-| 8 | Seamless Open-World Streaming | Core Complete | `chunk_streamer.gd` velocity lookahead, LOD rings & memory cap |
+| 8 | Seamless Open-World Streaming | In integration | Active Mossgate terrain ring with bounded residency and predictive loading |
 | 9 | Fleet Expansion & Customization | Core Complete | 8 validated vehicles (incl. Atlas 6×6) & 10-category customization catalog |
 | 10 | Career, Economy & 100+ Challenges | Core Complete | 100 validated challenges, procedural generator, 60 career levels |
 | 11 | Regional World Expansion | Core Complete | `region_registry.gd` — 8 bidirectionally connected Wild Frontier regions |

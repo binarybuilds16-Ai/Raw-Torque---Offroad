@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — Mossgate preview
+
+- Connected predictive terrain loading, checkpoint preloading, eviction and low-detail horizon meshes.
+- Reworked the river, ford, bridge, woodland, rock garden, trail ruts and lodge exteriors.
+- Added contact-aligned tyre prints, rear-axle spray and Atlas 6×6 mechanical trim.
+- Added terrain regression checks and a standalone route sweep. Retained save schema 7, legacy missions and fleet order. ARM64 debug version code 12.
+
 ## 0.7.1 — Android gameplay preview
 
 - Connected Fleet, Workshop, Touch Setup, seven graphics modes, camera cycling and ten Mossgate challenges to live play.

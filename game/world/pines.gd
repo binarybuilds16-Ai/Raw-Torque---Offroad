@@ -80,3 +80,41 @@ static func meadow_mesh() -> ArrayMesh:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	grass.surface_set_material(0, mat)
 	return grass
+
+# Build one clustered canopy mesh per detail level, then instance by grove.
+static func birch(distant: bool) -> ArrayMesh:
+	var t := SurfaceTool.new()
+	t.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wood := Color("a89c78")
+	for i in 5:
+		var a := TAU*i/5.
+		t.set_color(wood.darkened(.12*(i%3)))
+		t.add_vertex(Vector3(.19*cos(a),0,.19*sin(a)))
+		t.add_vertex(Vector3(.19*cos(a+TAU/5),0,.19*sin(a+TAU/5)))
+		t.add_vertex(Vector3(.22,7,0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 932
+	for i in (4 if distant else 13):
+		var a := i*2.4
+		var h := 4.4 + i*(.92 if distant else .26)
+		var radius := (1.35 if distant else 1.0)*rng.randf_range(1.,1.48)
+		var center := Vector3(cos(a),0,sin(a))*(8.-h)*.48 + Vector3.UP*h
+		var tint := Color("354a21").lerp(Color("aab949"), (h-4.)*.21)
+		var count := 5 if distant else 7
+		for j in count:
+			var angle := TAU*j/count
+			var q := center + Vector3(cos(angle),.14*sin(j*3.),sin(angle))*radius
+			var r := center + Vector3(cos(angle+TAU/count),.14*sin((j+1)*3.),sin(angle+TAU/count))*radius
+			for side in [-1.,1.]:
+				t.set_color(tint.darkened(.22))
+				t.add_vertex(q)
+				t.add_vertex(r)
+				t.set_color(tint if side>0 else tint.darkened(.64))
+				t.add_vertex(center+Vector3(.14,side*radius*1.12,0))
+	t.generate_normals()
+	var mesh := t.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0,mat)
+	return mesh

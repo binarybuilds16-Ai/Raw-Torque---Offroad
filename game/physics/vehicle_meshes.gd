@@ -51,6 +51,7 @@ static func build(model_index: int) -> Node3D:
 				_add_box(root, Vector3(x, 0.58, -2.16), Vector3(0.32, 0.18, 0.08), lens)
 				_add_box(root, Vector3(x, 0.60, 2.16), Vector3(0.26, 0.22, 0.08), lamp)
 		5: # Atlas 6x6 — heavy flatbed cargo hauler
+			atlas_trim(root)
 			_add_box(root, Vector3(0, 0.56, 0.1), Vector3(2.14, 0.48, 6.10), trim)
 			_add_box(root, Vector3(0, 1.24, -1.78), Vector3(2.08, 1.18, 1.85), paint)
 			_add_box(root, Vector3(0, 1.32, -2.70), Vector3(1.86, 0.52, 0.12), glass, Vector3(10, 0, 0))
@@ -91,3 +92,46 @@ static func build(model_index: int) -> Node3D:
 				_add_box(root, Vector3(x, 0.66, -2.10), Vector3(0.34, 0.18, 0.08), lens)
 				_add_box(root, Vector3(x, 0.66, 2.10), Vector3(0.28, 0.22, 0.08), lamp)
 	return root
+
+# Batch small mechanical details together to avoid a node per slat or stake.
+static func atlas_trim(root: Node3D):
+	var t := SurfaceTool.new()
+	t.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var part := preload("res://world/lodge.gd").board
+	var black := Color("13191b")
+	var steel := Color("626966")
+	var amber := Color("f59b22")
+	part.call(t,Vector3(0,.904,-2.731),Vector3(1.14,.37,.06),black)
+	for i in 5:
+		part.call(t,Vector3(0,.76+i*.07,-2.771),Vector3(1.06,.024,.028),steel)
+	part.call(t,Vector3(0,1.33,-2.785),Vector3(.045,.52,.04),black)
+	part.call(t,Vector3(0,1.79,-2.77),Vector3(2.16,.085,.32),black)
+	for i in 5:
+		part.call(t,Vector3((i-2)*.39,1.857,-2.73),Vector3(.14,.065,.085),amber)
+	for side in [-1.,1.]:
+		part.call(t,Vector3(side*1.14,1.55,-2.35),Vector3(.38,.042,.05),steel)
+		part.call(t,Vector3(side*1.3,1.38,-2.35),Vector3(.14,.4,.12),black)
+		part.call(t,Vector3(side*1.07,1.33,-1.72),Vector3(.042,.49,.08),black)
+		part.call(t,Vector3(side*1.05,1.,-1.24),Vector3(.046,.048,.25),black)
+		part.call(t,Vector3(side*1.07,.64,-2.17),Vector3(.43,.1,1.32),black)
+		part.call(t,Vector3(side*1.07,.33,-1.1),Vector3(.41,.09,.57),steel)
+		part.call(t,Vector3(side*.94,.19,-.54),Vector3(.41,.49,.83),steel)
+		for z in [-.8,-.29]:
+			part.call(t,Vector3(side*.94,.19,z),Vector3(.43,.51,.052),black)
+		for z in [.48,2.175]:
+			part.call(t,Vector3(side*1.09,.64,z),Vector3(.41,.09,1.26),black)
+			part.call(t,Vector3(side*1.09,.31,z+.63),Vector3(.39,.68,.06),black)
+		for i in 7:
+			part.call(t,Vector3(side*1.104,1.23,-.81+i*.62),Vector3(.065,.61,.07),steel)
+			part.call(t,Vector3(side*1.144,1.065,-.81+i*.62),Vector3(.022,.066,.09),amber)
+		part.call(t,Vector3(side*1.09,1.52,1.05),Vector3(.09,.07,3.86),black)
+		part.call(t,Vector3(side*.72,.46,-3.125),Vector3(.145,.19,.064),amber)
+	var instance := MeshInstance3D.new()
+	instance.mesh = t.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.metallic = .35
+	mat.roughness = .56
+	instance.material_override = mat
+	instance.visibility_range_end = 48.
+	root.add_child(instance)

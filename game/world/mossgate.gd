@@ -4,10 +4,13 @@ var loader
 const S = preload("res://world/shapes.gd")
 const Pines = preload("res://world/pines.gd")
 const Profiles = preload("res://world/surfaces.gd")
-const Chunk = preload("res://world/chunk.gd")
+const Ford = preload("res://world/ford_details.gd")
+const Obstacles = preload("res://world/obstacles/obstacle_library.gd")
+var birch := Pines.birch(false)
+var far_birch := Pines.birch(true)
 var spawn: = Vector3(0, 0.8, 150)
 var anchors: = []
-var trees: = []
+var ring := preload("res://world/streaming/terrain_ring.gd").new()
 var verges: = []
 var material: = ShaderMaterial.new()
 var random: = RandomNumberGenerator.new()
@@ -16,7 +19,7 @@ var tree_mesh: = Pines.tree_mesh()
 var distant_mesh: = Pines.tree_mesh(true)
 var alpine: = Pines.tree_mesh(false, true)
 var alpine_far: = Pines.tree_mesh(true, true)
-var distant_trees: = []
+
 var waves
 
 static func road(d: float, bypass: = false) -> float:
@@ -39,10 +42,15 @@ static func height(x: float, d: float) -> float:
 	var approach: = smoothstep(4, 38, off) * smoothstep(8, 32, absf(d) + absf(x) * 0.35)
 	var hills: = 7 + 4 * sin(x * 0.045 + d * 0.096) + 3 * cos(x * 0.13 - d * 0.07) + 2 * sin(x * 0.24)
 	hills += smoothstep(60, 260, off) * (38 + 27 * cos(d * 0.04 + x * 0.05))
-	hills *= smoothstep(6, 32, absf(d - 94))
+	var river := absf(d-94.+Ford.bend(x))
+	hills += smoothstep(14.,75.,off)*absf(sin(x*.22+d*.16)+.65*sin(x*.41-d*.18))*6.
+	hills *= smoothstep(8, 32, river)
+	grade -= (1.-smoothstep(1.,7.,river))*(.14+.08*sin(x*.33))
 	var trail: = smoothstep(24, 37, d) * (0.065 * sin(d * 1.65 + x) + 0.04 * cos(x * 2.7 - d))
-	if d > 127 and d < 151 and off < 3: trail -= 0.11 * exp( - pow((off - 1) * 2, 2))
-	var bank: = 0.66 * smoothstep(5, 13, absf(d - 94)) * (1 - smoothstep(14, 23, absf(d - 94)))
+	if d > 127 and d < 151 and off < 3:
+		var rut := exp(-pow((off-1.)*1.55,2))
+		trail += Obstacles.LIBRARY.deep_ruts.height_m * rut * smoothstep(0.,4.,minf(d-127.,151.-d)) * .65
+	var bank: = 0.66 * smoothstep(5, 11, river) * (1 - smoothstep(14, 23, river))
 	if d < -18:
 		var dunes: = smoothstep(18, 55, - d)
 		hills = lerpf(hills, 6 + 5 * sin(x * 0.105 + d * 0.044) + 2 * cos(x * 0.054 - d * 0.17), dunes)
@@ -50,7 +58,7 @@ static func height(x: float, d: float) -> float:
 	return grade + approach * hills + trail + bank
 
 static func kind(x: float, d: float) -> String:
-	if absf(d - 94) < 8: return "water"
+	if absf(d-94.+Ford.bend(x)) < 8: return "water"
 	if d < -20: return "gravel" if d < -153 else "sand"
 	if d > 694 and d < 708 and margin(x, d) < 3.0: return "ice"
 	if d >= 610: return "snow"
@@ -70,17 +78,17 @@ func _ready():
 	material.set_shader_parameter("meadow", preload("res://art/grass_path_2.jpg"))
 	material.set_shader_parameter("stone", preload("res://art/rocky_terrain.jpg"))
 	material.set_shader_parameter("vehicle", spawn)
-	var cells: = 0
-	for z in range(-5, 5) + range(-8, -5):
-		for x in range(-5, 5):
-			var chunk: = Chunk.new()
-			add_child(chunk)
-			chunk.generate(self, Vector2(80 * x, 80 * z), 40 if x >= -1 and x <= 1 else 16)
-			scatter(chunk, x * 80, z * 80)
-			cells += 1
-			if loader and cells % 2 == 0:
-				loader.progress = 0.34 + 0.5 * cells / 130.0
-				await get_tree().process_frame
+	ring.prepare(self)
+	ring.update(self,spawn,Vector3.ZERO)
+	if loader:
+		loader.progress = 0.48
+		await get_tree().process_frame
+	var remaining := maxi(1,ring.pending.size())
+	while not ring.pending.is_empty():
+		ring.update(self,spawn,Vector3.ZERO)
+		if loader and ring.pending.size()%2 == 0:
+			loader.progress = 0.84 - 0.36 * ring.pending.size()/remaining
+			await get_tree().process_frame
 	var posts := {}
 	for point in [["Garage", 0], ["Fork", 32], ["Ford", 106], ["Mud", 154], ["Ridge", 231], ["Lookout", 267], ["Bridge", 94], ["Spur", 166], ["Timber", 344], ["Quarry", 464], ["Pines", 508], ["Saddle", 608], ["Summit", 734], ["Dunes", -54], ["Bowl", -134], ["Salt", -209]]:
 		var d: float = point[1]
@@ -94,17 +102,34 @@ func _ready():
 			post_piece(posts, stake + Vector3.UP * 0.55, Vector3(0.112, 1.6, 0.112), Color("392e22"))
 			post_piece(posts, stake + Vector3.UP * 1.2, Vector3(0.126, 0.21, 0.126), Color("e98d14"))
 			post_piece(posts, stake + Vector3.UP * 1.02, Vector3(0.126, 0.055, 0.126), Color("fff8df"))
-	for j in 10:
-		var d: = 171 + j * 2
-		var x: = road(d) + 1.55 * sin(j * 2.2)
-		S.block(self, at(x, d, 0.03), Vector3(1.3, 0.25, 1.55), Color("827666")).rotation.x = 0.16
-	var rock_mesh: = preload("res://world/highlands.gd").boulder()
+	var garden: Dictionary = Obstacles.LIBRARY.rock_garden
+	var rock_mesh := preload("res://world/highlands.gd").boulder()
+	for j in 12:
+		var d: float = 172.+garden.length_m*j/11.
+		var x: float = road(d)+garden.width_m*.24*sin(j*2.2)
+		# Vary the exposed portion with a clear bypass along the right edge.
+		var slab := StaticBody3D.new()
+		slab.set_meta("surface",garden.surface)
+		slab.position = at(x,d,-.13)
+		slab.rotation.y = j*1.74
+		var stone := MeshInstance3D.new()
+		stone.mesh = rock_mesh
+		stone.scale = Vector3(.73,garden.height_m*(.44+.12*(j%3)),.92)
+		slab.add_child(stone)
+		var solid := CollisionShape3D.new()
+		var hull := ConvexPolygonShape3D.new()
+		var points := rock_mesh.get_faces()
+		for k in points.size(): points[k] *= stone.scale
+		hull.points = points
+		solid.shape = hull
+		slab.add_child(solid)
+		add_child(slab)
 	var rock_cells := {}
 	random.seed = 9754
 	for i in 530:
 		var d: = random.randf_range(-30, 760)
 		var x: = road(d) + random.randf_range(-47, 89)
-		if margin(x, d) < 5.6 or absf(d - 94) < 10 or d < 18: continue
+		if margin(x, d) < 5.6 or absf(d-94.+Ford.bend(x)) < 11 or d < 18: continue
 		var size: = random.randf_range(0.35, 2.25)
 		var rock = S.block(self, at(x, d), Vector3(1.8, 1.2, 1.3) * size, Color("756e5c"))
 		rock.rotation = Vector3(random.randf(), random.randf() * 4, random.randf())
@@ -121,6 +146,7 @@ func _ready():
 	preload("res://world/highlands.gd").ridge(self)
 	buildings()
 	crossing()
+	Ford.shoreline(self,rock_mesh)
 	plant_verges()
 	for d in range(-24, -220, -10):
 		for side in [-1, 1]:
@@ -156,16 +182,22 @@ func post_piece(posts: Dictionary, pos: Vector3, size: Vector3, tint: Color):
 	preload("res://world/lodge.gd").board(posts[cell],pos,size,tint)
 
 
-func scatter(chunk, x0, z0):
+func scatter(chunk, cell: Vector2i):
+	var x0 := cell.x*80
+	var z0 := cell.y*80
+	random.seed = ring.planner.chunk_seed(cell)
 	var poses: = []
+	var grove := []
 	for i in 73:
 		var x: = random.randf_range(x0, x0 + 80)
 		var d: = 150 - random.randf_range(z0, z0 + 80)
-		if margin(x, d) < 6 or absf(d - 94) < 9 or (absf(x) < 20 and absf(d) < 19): continue
+		if margin(x, d) < 6 or absf(d-94.+Ford.bend(x)) < 10 or (absf(x) < 20 and absf(d) < 19): continue
 		if d < -25: continue
 		var scale_factor: = random.randf_range(0.55, 1.62)
 		var basis3: = Basis(Vector3.UP, random.randf() * 6).scaled(Vector3.ONE * scale_factor)
-		poses.append(Transform3D(basis3, at(x, d, -0.42)))
+		var pose := Transform3D(basis3, at(x,d,-.42))
+		if d < 482 and sin(x*.083+d*.055)+cos(d*.18)>.72: grove.append(pose)
+		else: poses.append(pose)
 		if margin(x, d) < 16 and d > 0 and d < 760:
 			var trunk: = CollisionShape3D.new()
 			trunk.shape = CylinderShape3D.new()
@@ -175,10 +207,15 @@ func scatter(chunk, x0, z0):
 			chunk.add_child(trunk)
 	var group = Pines.batch(chunk, alpine if z0 <= -560 else tree_mesh, poses, 235)
 	if group:
-		trees.append(group)
 		var distant = Pines.batch(chunk, alpine_far if z0 <= -560 else distant_mesh, poses, 235)
 		distant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		distant_trees.append(distant)
+		chunk.foliage.append([group,distant])
+
+	if not grove.is_empty():
+		var near_group = Pines.batch(chunk,birch,grove,120.)
+		var far_group = Pines.batch(chunk,far_birch,grove,240.)
+		far_group.cast_shadow = 0
+		chunk.foliage.append([near_group,far_group])
 
 func buildings():
 	for data in [[-10, 5], [14, 8], [road(267) - 10, 267], [road(734) - 12, 737]]:
@@ -191,7 +228,7 @@ func buildings():
 		for i in 8: S.box(self, p + Vector3(0, 0.3 * i + 0.25, 3.14), Vector3(3.7, 0.04, 0.05), Color("687071"))
 		preload("res://world/lodge.gd").dress(self, p)
 		var sign: = Label3D.new()
-		sign.text = "BINARY   /   GARAGE" if data[0] == -10 else "M O S S G A T E"
+		sign.text = {5:"BINARY   /   GARAGE",8:"MOSSGATE   /   SUPPLY",267:"LOOKOUT   /   RANGER",737:"SUMMIT   /   RESCUE"}[data[1]]
 		sign.position = p + Vector3(0, 3.47, 3.27)
 		sign.pixel_size = 0.014
 		add_child(sign)
@@ -211,8 +248,11 @@ func crossing():
 		boards.append(Transform3D(Basis.IDENTITY,Vector3(0,.11,i*.6-12.6)))
 	Pines.batch(bridge,plank,boards,310.)
 	for x in [-3.45, 3.45]:
-		S.block(bridge, Vector3(x, 0.49, 0), Vector3(0.13, 0.85, 26), Color("5d402c"))
-	waves = S.box(self, Vector3(0, 0.32, 56), Vector3(800, 0.025, 17), Color("599f9baf"))
+		var guard := S.block(bridge, Vector3(x,.59,0),Vector3(.2,1.,26),Color("5d402c"))
+		guard.get_child(1).free()
+	Ford.bridge_details(bridge)
+	waves = Ford.river()
+	add_child(waves)
 	var water: = ShaderMaterial.new()
 	water.shader = preload("res://world/ford.gdshader")
 	water.set_shader_parameter("panorama", preload("res://art/sky.hdr"))

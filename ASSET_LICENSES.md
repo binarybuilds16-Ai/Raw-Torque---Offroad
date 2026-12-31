@@ -7,3 +7,5 @@ The original project history identifies forest_ground_04, grass_path_2, rocky_te
 The Lighting Lab archive has its own provenance notes.
 
 The 0.6.0 studio, deck, coilovers, lamp glow and shaft effects are generated from project code and shaders. This pass adds no third-party media. Studio screenshots show the recovered vehicle assets.
+
+The 0.8.0 birch, river, bridge detailing, tread marks, lodge additions and Atlas trim are generated in project code. No third-party media was added. The Mossgate bridge screenshot uses existing recovered materials and wheel assets.

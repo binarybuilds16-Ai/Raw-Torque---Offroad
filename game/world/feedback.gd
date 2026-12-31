@@ -15,7 +15,8 @@ var tick
 var cursor: = 0
 var last_gear: = 1
 var last_surface: = ""
-var previous: = Vector3.INF
+var prints: Array[Vector3] = []
+const PRINT_LIMIT := 320
 var track
 var tread_index: = 0
 var sprays: = []
@@ -86,12 +87,23 @@ func _ready():
 	track = MultiMeshInstance3D.new()
 	track.multimesh = MultiMesh.new()
 	track.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	var patch: = BoxMesh.new()
-	patch.size = Vector3(0.29, 0.014, 0.47)
-	patch.material = StandardMaterial3D.new()
-	patch.material.albedo_color = Color("533b29")
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1,1]:
+		for row in 3:
+			var a := Vector3(.013*side,0,row*.124-.14)
+			var b := a+Vector3(.138*side,0,.067)
+			var rise := Vector3.BACK*.068
+			for v in [a,b,a+rise,a+rise,b,b+rise]: tool.add_vertex(v)
+	var patch := tool.commit()
+	var rubber := StandardMaterial3D.new()
+	rubber.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rubber.albedo_color = Color("362617ac")
+	rubber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	patch.surface_set_material(0,rubber)
+	track.cast_shadow = 0
 	track.multimesh.mesh = patch
-	track.multimesh.instance_count = 160
+	track.multimesh.instance_count = PRINT_LIMIT
 	track.multimesh.visible_instance_count = 0
 	add_child(track)
 	for i in [2, 3]:
@@ -119,7 +131,7 @@ func _process(dt):
 	wind.volume_db = linear_to_db(minf(speed * 0.008, 0.25))
 	birds.volume_db = -17 if not app.lab and speed < 2 else -65
 	spool.volume_db = -18 if car.anchor.is_finite() else -70
-	var surface: String = car.surface[2]
+	var surface: String = car.surface.back()
 	var profile: Array = Profiles.DATA.get(surface, Profiles.DATA.dirt)
 	tyre.pitch_scale = {"splash": 1.7, "squelch": 0.55, "crunch": 1.2, "hiss": 2.0, "grind": 0.78, "hum": 0.45}[profile[5]]
 	tyre.volume_db = linear_to_db(minf(speed * 0.042, 0.4)) if surface != "" else -70
@@ -138,17 +150,38 @@ func _process(dt):
 		cable.position = (start + car.anchor) * 0.5
 		cable.look_at(car.anchor)
 		cable.scale = Vector3(0.035, 0.035, maxf(0.01, start.distance_to(car.anchor)))
-	var stamp: bool = car.position.distance_to(previous) > 0.43 and speed > 0.25
-	if stamp: previous = car.position
-	for i in [2, 3]:
-		var spray = sprays[i - 2]
-		spray.emitting = app.tier >= 2 and speed > 1.1 and car.loads[i] > 0 and surface not in ["rock", "asphalt", "ice"]
-		spray.color = Color("a8e6de") if profile[4] == "spray" else Color(profile[6])
-		spray.global_transform = Transform3D(car.global_basis, car.contact[i] + Vector3.UP * 0.12)
-		if stamp and car.loads[i] > 0 and surface in ["mud", "deep_mud", "dirt", "sand", "snow"]:
-			track.multimesh.set_instance_transform(tread_index, Transform3D(car.global_basis, car.contact[i] + Vector3.UP * 0.022))
-			tread_index = (tread_index + 1) % 160
-			track.multimesh.visible_instance_count = mini(160, track.multimesh.visible_instance_count + 1)
+	if prints.size() != car.wheel_count:
+		prints.resize(car.wheel_count)
+		prints.fill(Vector3.INF)
+	for i in car.wheel_count:
+		var kind: String = car.surface[i]
+		var pos: Vector3 = car.contact[i]
+		var rear: int = i - (car.wheel_count - 2)
+		if rear >= 0:
+			var spray = sprays[rear]
+			spray.emitting = app.tier >= 2 and speed > 1.1 and car.loads[i] > 0 and kind not in ["rock","asphalt","ice"]
+			if spray.emitting:
+				var material: Array = Profiles.DATA.get(kind,Profiles.DATA.dirt)
+				spray.color = Color("a8e6de") if material[4] == "spray" else Color(material[6])
+				spray.global_transform = Transform3D(car.global_basis,pos+Vector3.UP*.12)
+		if car.loads[i] <= 0 or kind not in ["mud","deep_mud","dirt","sand","snow"]:
+			prints[i] = Vector3.INF
+			continue
+		var gap := prints[i].distance_to(pos)
+		if gap < .36 or speed < .25: continue
+		var up: Vector3 = car.normals[i]
+		if gap < 2.:
+			var direction := (pos-prints[i]).slide(up)
+			if direction.length_squared() > .01:
+				var z := direction.normalized()
+				var basis := Basis(up.cross(z),up,z)
+				var count := clampi(roundi(gap/.36),1,5)
+				for k in count:
+					var point := prints[i].lerp(pos,(k+.5)/count)+up*.018
+					track.multimesh.set_instance_transform(tread_index,Transform3D(basis,point))
+					tread_index = (tread_index+1)%PRINT_LIMIT
+					track.multimesh.visible_instance_count = mini(PRINT_LIMIT,track.multimesh.visible_instance_count+1)
+		prints[i] = pos
 
 func _exit_tree():
 	for voice in get_children():

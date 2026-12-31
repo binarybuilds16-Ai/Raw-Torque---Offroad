@@ -370,18 +370,14 @@ func quality(value: int):
 		for group in world.verges:
 			group.visible = preset.verge_ratio > 0
 			group.multimesh.visible_instance_count = int(group.multimesh.instance_count * preset.verge_ratio)
-		for i in world.trees.size():
-			var transition: int = preset.tree_lod
-			world.trees[i].visibility_range_end = transition
-			world.trees[i].cast_shadow = 1 if tier >= 3 else 0
-			world.distant_trees[i].visibility_range_begin = transition
-			world.distant_trees[i].visibility_range_end = preset.tree_far
+		world.ring.set_quality(tier)
 
 func begin_drive():
 	apply_options()
 	previous_speed = 0.0
 	var start: Transform3D = car.home
 	if career.save.data.job == "dunes": start.basis = Basis(Vector3.UP, PI)
+	if not lab: world.ring.update(world,start.origin,Vector3.ZERO)
 	car.reset(start)
 	camera.snap()
 	show_screen("")
@@ -395,6 +391,7 @@ func recover():
 		pose.origin = world.locations[id] + Vector3.UP * 1.04
 		if id in ["Summit", "Dunes", "Bowl"] or (id == "Garage" and career.save.data.job == "dunes"): pose.basis = Basis(Vector3.UP, PI)
 	previous_speed = 0.0
+	if not lab: world.ring.update(world,pose.origin,Vector3.ZERO)
 	car.reset(pose)
 	camera.snap()
 
@@ -445,6 +442,7 @@ func _physics_process(_dt):
 	if absf(car.position.x) > 391 or car.position.z > 391 or car.position.z < -631 or car.position.y < -8:
 		recover()
 		return
+	world.ring.update(world,car.position,car.linear_velocity)
 	var target: String = career.target()
 	goal.visible = target != ""
 	if goal.visible:

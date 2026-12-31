@@ -19,6 +19,7 @@ var loads: = [0.0, 0.0, 0.0, 0.0]
 var travel: = [0.0, 0.0, 0.0, 0.0]
 var slip: = [0.0, 0.0, 0.0, 0.0]
 var spin: = [0.0, 0.0, 0.0, 0.0]
+var normals: Array = []
 var contact: = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var surface: = ["", "", "", ""]
 var depth: = [0.0, 0.0, 0.0, 0.0]
@@ -156,7 +157,6 @@ func _physics_process(dt: float):
 		_resize_wheel_state(wheel_count)
 	var space: = get_world_3d().direct_space_state
 	var up: = global_basis.y
-	var normals: Array = []
 	normals.resize(wheel_count)
 	normals.fill(up)
 	var susp_health := RecoveryMod.health_factor(components, "suspension")

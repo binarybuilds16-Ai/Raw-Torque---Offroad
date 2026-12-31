@@ -15,7 +15,7 @@ void fragment(){
 	vec2 p=pos.xz;
 	float d=150.0-pos.z;
 	float lane=min(abs(lanes.x),abs(lanes.y));
-	float bank=abs(d-94.);
+	float bank=abs(d-94.+(sin(p.x*.115)*2.7+sin(p.x*.27)*.65)*smoothstep(5.,24.,abs(p.x-72.)));
 	vec3 base=texture(earth,p*0.198).rgb;
 	vec3 grit=texture(meadow,mat2(vec2(.114,.081),vec2(-.081,.114))*p).rgb;
 	vec3 cliff=texture(stone,p*.078+vec2(pos.y*0.033)).rgb;

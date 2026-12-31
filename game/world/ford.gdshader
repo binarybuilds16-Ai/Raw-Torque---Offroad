@@ -17,7 +17,7 @@ void fragment(){
 	vec2 uv=vec2(atan(reflected.x,reflected.z)*.159155+.5,.5-asin(abs(reflected.y))*.31831);
 	vec3 light=texture(panorama,uv).rgb;
 	float fresnel=pow(1.-clamp(dot(n,VIEW),0.,1.),3.);
-	float bank=smoothstep(6.3,8.4,abs(p.z-56.)+wave.x);
+	float bank=smoothstep(6.3,8.4,abs(p.z-56.-(sin(p.x*.115)*2.7+sin(p.x*.27)*.65)*smoothstep(5.,24.,abs(p.x-72.)))+wave.x);
 	float foam=smoothstep(1.26,1.62,wave.x)*(.22+.64*bank);
 	ALBEDO=mix(vec3(.066,.223,.227),light/(1.+light),.23+.6*fresnel)+foam;
 	if(mirror_enabled){
