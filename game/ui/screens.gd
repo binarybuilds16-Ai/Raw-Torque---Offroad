@@ -2,12 +2,15 @@ extends RefCounted
 const Dashboard = preload("res://ui/dashboard.gd")
 const H = preload("res://ui/panel.gd")
 const Jobs = preload("res://core/jobs.gd")
-const TIERS = ["Auto", "Ultra Low", "Low", "Medium", "High", "Ultra"]
+const TIERS = preload("res://graphics/quality_presets.gd").NAMES
 const PAINT = ["Ember", "Spruce", "Glacier", "Sand", "Slate", "Pacific", "Mulberry"]
 const TINT = ["dc5826", "32735c", "c8dadb", "c99d64", "536477", "1668be", "942764"]
 const MODES = ["Buttons", "Wheel", "Tilt"]
 
 static func menu(app, ui):
+	if app.menu in ["missions","controls","fleet","parts"]:
+		Dashboard.expansion(app,ui)
+		return
 	if app.menu == "account":
 		app.account.draw_panel(ui)
 		return
@@ -37,7 +40,7 @@ static func menu(app, ui):
 			subtitle = "M O S S G A T E    /    PAUSED"
 			items = [["pause", "Resume"], ["missions", "Challenges"], ["garage", "Garage"], ["map", "Trail map"], ["settings", "Settings"], ["home", "Main menu"]]
 			if app.lab: items = [["pause", "Resume lab"], ["settings", "Settings"], ["guide", "Driving guide"], ["region", "Mossgate Ridge"]]
-		"missions":
+		"classic":
 			subtitle = "Start a new run from the garage"
 			for id in Jobs.ROUTES:
 				items.append(["job_" + id, Jobs.ROUTES[id].name + ("     /   DONE" if id in p.done else "")])
@@ -56,16 +59,16 @@ static func menu(app, ui):
 			ui.label(Vector2(x, y + 230), app.career.result, 17, H.GOLD)
 			items = [["pause", "Keep exploring"], ["missions", "Next challenge"]]
 	ui.label(Vector2(x, y + 131), subtitle, 17, H.GOLD)
-	if app.menu not in ["home", "pause", "results"]: items.append(["back", "Back"])
+	if app.menu not in ["home", "pause", "results"]: items.append(["back_classic" if app.menu == "classic" else "back", "Back"])
 	for i in items.size():
 		var top: float = y + 150 + 56 * i
-		if app.menu == "missions": top = y + 145 + 53 * i
+		if app.menu == "classic": top = y + 145 + 53 * i
 		if app.menu == "guide": top = y + 488 + 61 * i
 		if app.menu == "map": top = y + 580
 		if app.menu == "results": top = y + 300 + 65 * i
 		Dashboard.tile(ui, items[i][0], Rect2(x, top, 421, 51), items[i][1].to_upper(), "", i == 0 and app.menu not in ["settings", "map"])
 	if app.menu not in ["map", "settings", "missions"]:
-		ui.label(Vector2(x, y + 628), "%d COINS      /      %d XP      /      %d OF %d CLEARED" % [p.credits, p.xp, p.done.size(), Jobs.ROUTES.size()], 18, H.MUTED)
+		ui.label(Vector2(x, y + 628), "%d COINS      /      %d XP      /      %d OF %d CLEARED" % [p.credits, p.xp, p.done.size(), Jobs.ROUTES.size()+app.Catalog.VERTICAL_SLICE_10.size()], 18, H.MUTED)
 	if app.career.error or app.career.save.warning != "":
 		ui.label(Vector2(x, y + 657), "Save failed" if app.career.error else app.career.save.warning, 18, H.GOLD)
 
@@ -103,9 +106,9 @@ static func drive(app, ui):
 		var msg: = "M O S S G A T E    •    FREE ROAM"
 		if target != "":
 			var distance: float = app.car.position.distance_to(app.world.locations[target])
-			msg = "%s     /     %s    %d m" % [Jobs.ROUTES[app.career.save.data.job].name, target, distance]
+			msg = "%s     /     %s    %d m" % [app.Catalog.route(app.career.save.data.job).name, target, distance]
 			if app.career.save.data.job == "trial": msg += "   %.1f s" % (app.career.ticks / 60.0)
-			if target == "Lookout" and app.career.save.data.job == "haul" and distance < 8: msg = "Stop here for 2 seconds"
+			if app.Catalog.unload(app.career.save.data.job,target) and distance < 8: msg = "Stop here for 2 seconds"
 		var strip: = StyleBoxFlat.new()
 		strip.bg_color = H.BG
 		strip.set_corner_radius_all(6)

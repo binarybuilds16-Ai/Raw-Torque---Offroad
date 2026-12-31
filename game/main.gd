@@ -127,17 +127,19 @@ func action(id):
 		"awd": car.awd = not car.awd
 		"lock": car.locked = not car.locked
 		"reset":
-			recover()
-			camera.snap()
+			if Catalog.route(career.save.data.job).get("allow_recovery", true):
+				recover()
+			else: notify("Recovery disabled • restart in Challenges")
 		"hood":
+			camera.cockpit = false
 			camera.hood = not camera.hood
+			body.visible = true
 			camera.inspection = false
 			camera.snap()
 		"camera":
-			camera.hood = false
-			camera.inspection = not camera.inspection
-			camera.yaw = car.rotation.y + (0.94 if camera.inspection else 0.0)
-			camera.pitch = 0.14 if camera.inspection else 0.31
+			notify(camera.cycle_mode().capitalize() + " view")
+			camera.delay = 0.
+			body.visible = not camera.cockpit
 		"debug": hud.debug = OS.is_debug_build() and not hud.debug
 		"rope":
 			if car.anchor.is_finite(): car.anchor = Vector3.INF
@@ -161,14 +163,24 @@ func action(id):
 			selection = ""
 		"home": show_screen("home")
 		"pause":
-			if menu in ["settings", "guide", "map", "missions", "garage", "career", "store", "account"]: action("back")
+			if menu in ["fleet","parts"]: show_screen("garage")
+			elif menu == "controls": show_screen("settings")
+			elif menu == "classic": show_screen("missions")
+			elif menu in ["settings", "guide", "map", "missions", "garage", "career", "store", "account"]: action("back")
 			else: show_screen("pause" if menu == "" else "")
 		"vehicle_prev", "vehicle_next":
-			var p = career.save.data.duplicate(true)
-			Fleet.switch(p, posmod(p.vehicle + (1 if id == "vehicle_next" else -1), Fleet.SPECS.size() if "kestrel" in p.owned else 3))
-			if career.commit(p):
-				apply_options()
-				recover()
+			var direction := 1 if id == "vehicle_next" else -1
+			var index := posmod(car.model + direction, Fleet.SPECS.size())
+			if index == 3 and "kestrel" not in career.save.data.owned:
+				index = posmod(index + direction, Fleet.SPECS.size())
+			select_vehicle(index)
+		"upgrade_1", "upgrade_2": action("parts")
+		"fleet", "parts", "controls", "classic":
+			store_note = ""
+			show_screen(id)
+		"back_parts": show_screen("garage")
+		"back_controls": show_screen("settings")
+		"back_classic": show_screen("missions")
 		"studio": gallery.bay.apply((gallery.bay.lighting+1)%3)
 		"rotate": gallery.angle += PI / 3
 		"drive": show_screen("")
@@ -184,11 +196,22 @@ func action(id):
 		"service":
 			if not career.start(""): return
 			body.apply_soil(0.0)
-			car.fuel = 65.0
-			car.damage = 0.0
+			car.repair_all()
 			begin_drive()
 		_:
-			if id.begins_with("buy_"):
+			if id.begins_with("rig_"):
+				select_vehicle(id.trim_prefix("rig_").to_int())
+			elif id.begins_with("control_"):
+				var key: String = id.trim_prefix("control_")
+				var options: Array = Controls.CHOICES[key]
+				var p = career.save.data.duplicate(true)
+				p.controls[key] = options[(options.find(p.controls[key])+1)%options.size()]
+				if career.commit(p): apply_options()
+			elif id.begins_with("fit:"):
+				var args = id.split(":")
+				store_note = Parts.equip(career,args[1],args[2])
+				apply_options()
+			elif id.begins_with("buy_"):
 				selection = id.trim_prefix("buy_")
 				store_note = "Confirm purchase below"
 			elif id.begins_with("claim_"):
@@ -198,7 +221,7 @@ func action(id):
 				if career.start(id.trim_prefix("job_")): begin_drive()
 			elif id in ["reduced_motion", "blur", "weather", "fps", "scale", "follow", "shadows", "speedometer", "lights", "light", "paint", "tyres", "tune", "rack", "graphics", "steering", "sensitivity", "layout", "audio", "vibrate"]:
 				var p = career.save.data.duplicate(true)
-				var limits: = {"weather": 3, "fps": 3, "scale": 4, "follow": 3, "lights": 3, "light": 3, "graphics": 6, "paint": 5, "steering": 3, "sensitivity": 3, "layout": 3}
+				var limits: = {"weather": 3, "fps": 3, "scale": 4, "follow": 3, "lights": 3, "light": 3, "graphics": 7, "paint": 5, "steering": 3, "sensitivity": 3, "layout": 3}
 				if id == "paint":
 					p.paint = (p.paint + 1) % 7
 					while not Economy.paint_ok(p, p.paint): p.paint = (p.paint + 1) % 7
@@ -252,6 +275,29 @@ func setup():
 		hud.debug = OS.is_debug_build()
 		get_tree().paused = false
 
+const Controls = preload("res://controls/control_config.gd")
+const Parts = preload("res://garage/customization.gd")
+const Catalog = preload("res://missions/challenge_catalog.gd")
+const Presets = preload("res://graphics/quality_presets.gd")
+var controls := Controls.new()
+
+func select_vehicle(index: int):
+	var p = career.save.data.duplicate(true)
+	if index < 0 or index >= Fleet.SPECS.size(): return
+	if index == 3 and "kestrel" not in p.owned:
+		action("store")
+		return
+	if index != p.vehicle:
+		if not Catalog.route(p.job).get("allow_recovery",true):
+			store_note = "Finish or abandon this expedition before switching."
+			show_screen("fleet")
+			return
+		Fleet.switch(p,index)
+		if not career.commit(p): return
+		apply_options()
+		recover()
+	show_screen("garage")
+
 func apply_options():
 	var p = career.save.data
 	if car.model != p.vehicle:
@@ -259,21 +305,25 @@ func apply_options():
 		car.configure(p.vehicle)
 		body = Bodywork.new()
 		car.add_child(body)
+	# Copy the base specification so upgrades cannot mutate the shared fleet.
+	car.spec = Fleet.SPECS[p.vehicle].duplicate()
 	car.paint = Color(Screens.TINT[p.paint])
-	body.finish(car.paint, p.tyres, p.light)
-	car.tyre_grip = 1.16 if p.tyres else 1.0
-	car.engine_gain = 1.16 if p.tune else 1.0
-	body.rack.visible = p.rack or (p.job == "haul" and car.model == 0)
-	body.cargo.visible = p.job == "haul" and not lab
-	car.mass = car.spec.mass_kg + (100 if body.cargo.visible else 0) + (18 if body.rack.visible else 0)
-	car.center_of_mass = Vector3(0, -0.04, 0.04) if body.cargo.visible else Vector3(0, -0.15, 0)
+	var fitted: Dictionary = p.parts.get(str(p.vehicle),{}).get("fitted",{})
+	var cargo := Catalog.cargo(p.job) and not lab
+	body.finish(car.paint, fitted.get("wheels","") == "tyre_mt" if fitted.has("wheels") else p.tyres, p.light)
+	body.rack.visible = p.rack or (cargo and car.model == 0)
+	body.cargo.visible = cargo
+	car.center_of_mass = Vector3(0, -0.04, 0.04) if cargo else Vector3(0, -0.15, 0)
+	Parts.apply_vehicle(car,p,cargo)
+	lamps.spot_range = 36. + Parts.part("lighting",fitted.get("lighting","")).get("beam_range_bonus",0.)
+	controls.apply(p.controls)
 	hud.steering = p.steering
 	hud.offset = p.layout * 42
 	camera.stable = p.reduced_motion
 	camera.follow_rate = [1.9, 3.4, 6.2][p.follow]
-	camera.sensitivity = [0.7, 1.0, 1.35][p.sensitivity]
+	camera.sensitivity = [0.7, 1.0, 1.35][p.sensitivity] * controls.data.camera_sensitivity
 	AudioServer.set_bus_mute(0, not p.audio)
-	quality(p.graphics if p.graphics else tier)
+	quality(p.graphics - 1 if p.graphics else tier)
 	set_light(p.light)
 	if gallery.visible: gallery.sync()
 
@@ -301,30 +351,31 @@ func set_light(index: int):
 	if body.glazing: body.glazing.set_shader_parameter("wet",wet)
 
 func quality(value: int):
-	tier = clampi(value, 1, 5)
+	tier = clampi(value, 0, 5)
+	var preset := Presets.for_tier(tier+1)
 	var p = career.save.data
 	rain.configure(p.weather == 1, tier, p.light)
 	beams.configure(car.model,lamps.visible,p.weather,tier)
-	film.visible = tier >= 3
+	film.visible = preset.film
 	grading.set_shader_parameter("blur",0.0)
-	if tier < 4: river.stop()
-	target_fps = (30 if tier < 3 else 60) if p.fps == 0 else [0, 30, 60][p.fps]
+	if not preset.reflections: river.stop()
+	target_fps = preset.target_fps if p.fps == 0 else [0, 30, 60][p.fps]
 	Engine.max_fps = target_fps if menu.is_empty() else 30
-	get_viewport().scaling_3d_scale = [0.0, 0.6, 0.75, 0.94, 1.0, 1.0][tier] if p.scale == 0 else [1.0, 0.7, 0.85, 1.0][p.scale]
-	sun.shadow_enabled = tier >= 2 and p.shadows
-	sun.directional_shadow_max_distance = 15 + tier * 13
-	camera.far = 340 if tier == 1 else 700
+	get_viewport().scaling_3d_scale = preset.scale if p.scale == 0 else [1.0, 0.7, 0.85, 1.0][p.scale]
+	sun.shadow_enabled = preset.shadows and p.shadows
+	sun.directional_shadow_max_distance = maxf(1.,preset.shadow_dist)
+	camera.far = preset.far
 	if not lab:
-		world.material.set_shader_parameter("detail", tier >= 3)
+		world.material.set_shader_parameter("detail", preset.detail)
 		for group in world.verges:
-			group.visible = tier > 1
-			group.multimesh.visible_instance_count = int(group.multimesh.instance_count * minf(1, tier * 0.28))
+			group.visible = preset.verge_ratio > 0
+			group.multimesh.visible_instance_count = int(group.multimesh.instance_count * preset.verge_ratio)
 		for i in world.trees.size():
-			var transition: = 54 + 12 * tier
+			var transition: int = preset.tree_lod
 			world.trees[i].visibility_range_end = transition
 			world.trees[i].cast_shadow = 1 if tier >= 3 else 0
 			world.distant_trees[i].visibility_range_begin = transition
-			world.distant_trees[i].visibility_range_end = 75 + 40 * tier
+			world.distant_trees[i].visibility_range_end = preset.tree_far
 
 func begin_drive():
 	apply_options()
@@ -360,6 +411,8 @@ func show_screen(screen: String):
 	if menu != "":
 		river.stop()
 		grading.set_shader_parameter("blur",0.0)
+	# Cockpit is a driver-eye view. The exterior shells have opaque interiors.
+	body.visible = not camera.cockpit or screen == "home"
 	gallery.select(screen)
 	get_tree().paused = menu != ""
 	hud.queue_redraw()
@@ -385,8 +438,8 @@ func _physics_process(_dt):
 	var speed: float = car.linear_velocity.length()
 	if previous_speed - speed > 3.5:
 		feedback.cue(0.44, -4)
-		car.damage = minf(100, car.damage + previous_speed - speed)
-		if career.save.data.vibrate and OS.get_name() == "Android": Input.vibrate_handheld(60)
+		car.apply_impact((previous_speed - speed) * car.impact_mult)
+		if career.save.data.vibrate and OS.get_name() == "Android": Input.vibrate_handheld(60,controls.data.vibration_intensity)
 	previous_speed = speed
 	if lab: return
 	if absf(car.position.x) > 391 or car.position.z > 391 or car.position.z < -631 or car.position.y < -8:

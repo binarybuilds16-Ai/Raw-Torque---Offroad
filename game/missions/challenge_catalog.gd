@@ -117,3 +117,15 @@ static func valid() -> bool:
 		for g in entry.gates:
 			if g not in Jobs.PADS: return false
 	return true
+
+static func route(id: String) -> Dictionary:
+	if Jobs.ROUTES.has(id): return Jobs.ROUTES[id]
+	for entry in VERTICAL_SLICE_10:
+		if entry.id == id: return entry
+	return {}
+
+static func cargo(id: String) -> bool:
+	return id == "haul" or route(id).get("category", "") == "cargo_delivery"
+
+static func unload(id: String, gate: String) -> bool:
+	return cargo(id) and gate == route(id).gates.back()

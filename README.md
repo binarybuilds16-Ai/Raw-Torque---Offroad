@@ -6,9 +6,19 @@ The primary project is the game recovered from the verified v0.4.0 Android debug
 
 See [recovery notes](docs/RECOVERY.md) for scope, provenance and limitations. The separate [lighting prototype](archive/lighting-lab/prototype/) is preserved for comparison. It is unrelated to player progression.
 
+## Android preview 0.7.1
+
+[ARM64 APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.7.1.apk) · [Parallel APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.7.1-parallel.apk) · [Checksums](archive/android/SHA256SUMS)
+
+Use the standard APK for a new installation or to update the archived 0.5.0 or 0.6.1 previews. **Keep 0.7.0 installed.** Its certificate differs. Install the parallel APK alongside it as Raw Torque 2.0 Test. That package has a separate profile and cannot import existing progress. Both packages are offline debug builds.
+
+Open Garage → Fleet or Upgrades, Settings → Touch Setup, and Challenges → Classic Contracts. Tap the camera icon while driving to cycle views.
+
+To reproduce the parallel build, use a separate clean checkout. Change the package ID from `com.binarybuilds.rawtorque.preview` to `com.binarybuilds.rawtorque.parallel` in game/export_presets.cfg and the verification in tools/android_debug.sh. Set the preset package name to Raw Torque 2.0 Test. Import and build as usual, then append -parallel to the APK filename.
+
 ## Android preview 0.6.1
 
-[Download the current ARM64 APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.6.1.apk) · [SHA-256](archive/android/SHA256SUMS) · [Audit and build instructions](docs/AUDIT.md)
+[Download the 0.6.1 ARM64 APK](https://raw.githubusercontent.com/binarybuilds16-Ai/Raw-Torque---Offroad/main/archive/android/RawTorque-0.6.1.apk) · [SHA-256](archive/android/SHA256SUMS) · [Audit and build instructions](docs/AUDIT.md)
 
 This offline preview updates 0.5.0 and 0.6.0. Install over the existing preview to retain progress. Keep the original 0.4.0 separate. Back on Android Home exits the game. The account prototype is disabled on Android. Garage service now requires a successful save.
 

@@ -35,6 +35,7 @@ func button(id: String, msg: String, rect: Rect2, active: = false):
 		var center: = rect.get_center()
 		var fg: = INK if lit else PALE
 		var bg: = GOLD if lit else Color("10191dd6")
+		if not lit: bg.a = app.controls.data.button_opacity
 		if id in ["left", "right", "reverse", "park", "pause", "camera", "reset"]:
 			var radius: = minf(rect.size.y, rect.size.x) * 0.43
 			draw_circle(center, radius, bg, true, -1, true)
@@ -102,29 +103,35 @@ func _draw():
 	var roll_deg := roundi(rad_to_deg(car.rotation.z))
 	label(Vector2(x + 125, 94), "%d%% HULL  %d°/%d°" % [100 - car.damage, pitch_deg, roll_deg], 12, MUTED)
 	draw_rect(Rect2(x + 176, 68, 79 * car.fuel / maxf(1.0, float(car.spec.fuel_capacity) if "fuel_capacity" in car.spec else 65.0), 4), GOLD)
-	for item in [["awd", "4WD" if car.awd else "2WD", car.awd], ["low", "LOW", car.low], ["lock", "LOCK", car.locked], ["rope", "WINCH", car.anchor.is_finite()], ["descent", "HDC", car.descent]]:
+	for item in [["awd", ("6WD" if car.awd else "4WD") if car.wheel_count==6 else ("4WD" if car.awd else "2WD"), car.awd], ["low", "LOW", car.low], ["lock", "LOCK", car.locked], ["rope", "WINCH", car.anchor.is_finite()], ["descent", "HDC", car.descent]]:
 		button(item[0], item[1], Rect2(x, 138, 84, 52), item[2])
 		x += 85
 	button("hood", "HOOD", Rect2(right - 388, 22, 86, 52), camera.hood)
 	button("lights", ["AUTO", "LAMP", "OFF"][app.career.save.data.lights], Rect2(right - 298, 22, 86, 52), app.lamps.visible)
-	button("camera", "VIEW", Rect2(right - 204, 16, 64, 64), camera.inspection)
+	button("camera", "VIEW", Rect2(right - 204, 16, 64, 64), camera.inspection or camera.cockpit)
 	button("reset", "RESET", Rect2(right - 136, 16, 64, 64))
 	button("pause", "II", Rect2(right - 68, 16, 64, 64))
-	button("reverse", "REV", Rect2(right - 314, bottom - 86, 92, 86), car.reverse)
-	button("park", "PARK", Rect2(right - 314, bottom - 181, 92, 85), car.park)
-	button("brake", "BRAKE", Rect2(right - 212, bottom - 134, 100, 134))
-	button("gas", "GAS", Rect2(right - 102, bottom - 181, 102, 181))
+	var config: Dictionary = app.controls.data
+	var scale_factor: float = config.button_scale
+	var pedal_x: float = margin - config.pedal_offset_x if config.left_handed else right - 314*scale_factor + config.pedal_offset_x
+	var pedal := Vector2(pedal_x,bottom+config.pedal_offset_y)
+	for item in [["reverse","REV",0,-86,92,86,car.reverse],["park","PARK",0,-181,92,85,car.park],
+			["brake","BRAKE",102,-134,100,134,false],["gas","GAS",212,-181,102,181,false]]:
+		button(item[0],item[1],Rect2(pedal+Vector2(item[2],item[3])*scale_factor,Vector2(item[4],item[5])*scale_factor),item[6])
+	var steer_x: float = right - 258*scale_factor if config.left_handed else margin
 	if steering == 0:
-		button("left", "‹", Rect2(margin, bottom - 115, 123, 115))
-		button("right", "›", Rect2(margin + 135, bottom - 115, 123, 115))
+		for i in 2:
+			button("left" if i==0 else "right","‹" if i==0 else "›",
+				Rect2(Vector2(steer_x,bottom)+Vector2(135*i,-115)*scale_factor,Vector2(123,115)*scale_factor))
 	elif steering == 1:
-		var c: = Vector2(margin + 105, bottom - 102)
-		zones.wheel = Rect2(c - Vector2(102, 102), Vector2(204, 204))
-		draw_circle(c, 99, BG)
-		draw_arc(c, 86, 0, TAU, 48, PALE, 8, true)
-		draw_line(c, c + Vector2.UP.rotated(wheel_turn * 2) * 85, GOLD, 13)
+		var radius: float = config.wheel_size/2.
+		var c := Vector2(right-radius if config.left_handed else margin+radius,bottom-radius)
+		zones.wheel = Rect2(c-Vector2.ONE*radius,Vector2.ONE*radius*2)
+		draw_circle(c,radius-3,Color(BG,config.button_opacity))
+		draw_arc(c,radius*.84,0,TAU,48,PALE,8,true)
+		draw_line(c,c+Vector2.UP.rotated(wheel_turn*2)*radius*.83,GOLD,13)
 	else:
-		label(Vector2(margin, bottom - 36), "TILT   %+.1f" % car.turn, 24)
+		label(Vector2(steer_x,bottom-36),"TILT   %+.1f" % car.turn,24)
 	app.draw_hud(self)
 	if debug:
 		var w_count: int = int(car.wheel_count) if "wheel_count" in car else 4
@@ -210,7 +217,7 @@ func _physics_process(dt):
 	if steering == 2:
 		var tilt: = Input.get_accelerometer().x
 		if absf(tilt) > 0.36: direction += signf(tilt) * (absf(tilt) - 0.36) / 3.64
-	car.turn = clampf(direction * camera.sensitivity, -1, 1)
+	car.turn = clampf(direction * [0.7,1.,1.35][app.career.save.data.sensitivity] * app.controls.data.steering_sensitivity, -1, 1)
 	car.brake = float("brake" in held or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
 	var gas: = "gas" in held or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 	if car.brake > 0 or car.park: gas = false

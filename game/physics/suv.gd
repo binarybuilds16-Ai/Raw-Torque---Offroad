@@ -43,6 +43,8 @@ var tyre_pressure_psi: = 32.0
 var assist_brake: = 0.0
 var anchor: = Vector3.INF
 var home: = Transform3D.IDENTITY
+var fuel_mult := 1.0
+var impact_mult := 1.0
 var fuel: = 65.0
 var damage: = 0.0
 var components: Dictionary = RecoveryMod.default_components()
@@ -213,7 +215,7 @@ func drive(dt: float, normals: Array):
 	assist_brake = move_toward(assist_brake, demand, dt * 2.8) if descent and gas < 0.01 else 0.0
 	var eng_health := RecoveryMod.health_factor(components, "engine")
 	var power := EngineMod.compute_output_torque(spec, rpm, ratio, gas, engine_gain, shift_wait > 0.43, eng_health)
-	fuel = EngineMod.consume_fuel(fuel, power, shaft, dt, simulation_mode, cargo_ratio)
+	fuel = EngineMod.consume_fuel(fuel, power, shaft, dt * fuel_mult, simulation_mode, cargo_ratio)
 	var driven_count := 0
 	for d in driven_mask:
 		if d: driven_count += 1

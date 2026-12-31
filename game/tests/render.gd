@@ -25,7 +25,7 @@ func run():
 	await snap("sunset")
 	app.action("vehicle_prev")
 	app.action("drive")
-	app.career.save.data.graphics = 5
+	app.career.save.data.graphics = 6
 	app.career.save.data.weather = 1
 	app.career.save.data.light = 1
 	app.apply_options()

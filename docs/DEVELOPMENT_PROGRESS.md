@@ -1,5 +1,14 @@
 # Raw Torque : Offroad 2.0 — Development Progress
 
+## 0.7.1 integration checkpoint
+
+- Phases 3 and 6 now run in the game. The camera button cycles chase, hood, driver-eye and inspection. Settings → Touch Setup offers nine independent adjustments. Auto can reach Potato and recover through Ultra. Saved graphics values use 0 for Auto and 1–6 for the six presets. The internal renderer still uses 0–5 for Potato through Ultra.
+- Phases 7 and 10 expose ten Mossgate routes alongside seven Classic Contracts. First completions award the catalog coins, XP and reputation. Repeat payouts use the existing economy. Logging Contract requires a two-second stop at Timber. Lost Expedition and Mossgate Endurance disable manual reset and vehicle switching. Emergency out-of-bounds rescue remains enabled.
+- Phase 9 exposes eight rigs in Garage → Fleet. The four new rigs are free for testing. The Kestrel still requires level 2 and 600 coins. Garage → Upgrades offers twelve parts across seven slots. Purchases and equipped parts belong to the selected vehicle. Stock restores its legacy setup. Drivetrain and expedition accessory slots remain pending.
+- Profile schema 7 preserves dual-slot generation checks, SHA-256 and atomic writes. Schema 0–6 fixtures exercise migration and preset remapping. Legacy vehicle numbers and route keys remain unchanged. Avoid downgrading a migrated profile.
+- Godot 4.8 stable passed PROGRESSION, RECOVERY, LAYOUT, SYSTEMS_V2 and SYSTEMS_V2_EXPANSION with zero error lines. Checks include simulated gate completion, eight rig switches with physics frames, Atlas six-hub garage and driving views, upgrade persistence, camera transitions and menu hitboxes at three aspect ratios. Software rendering revealed a garage wall blocking the Atlas camera. Adjusted the framing and confirmed the truck was visible.
+- Pending checks include driving the routes end to end, vehicle interiors, physical Android cutouts, touch, save upgrades, thermal behavior and frame pacing. Current challenge mechanics use checkpoint routes. Lost Expedition has no separate stranded NPC yet. The 100-entry generator and regional streaming remain outside this integration.
+
 | Phase | Area | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | 0 | Architecture & Foundation | Complete | `docs/ARCHITECTURE.md`, `docs/BENCHMARKS.md`, `AGENTS.md` |

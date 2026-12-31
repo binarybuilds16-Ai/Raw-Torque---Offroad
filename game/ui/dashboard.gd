@@ -30,8 +30,12 @@ static func tile(ui, id, rect: Rect2, caption: String, sub: String = "", hot: = 
 	var fg: = INK if hot else WHITE
 	ui.draw_colored_polygon(PackedVector2Array([pos, pos + Vector2(w, 0), pos + Vector2(w, h - 13), pos + Vector2(w - 13, h), pos + Vector2(0, h)]), bg)
 	ui.draw_rect(Rect2(pos, Vector2(w, 2)), Color("ffd884") if hot else Color("61737c"))
-	if sub != "": text(ui, pos.x + 18, pos.y + 26, sub, 16, INK if hot else GOLD)
-	text(ui, pos.x + 18, pos.y + (h - 17 if sub != "" else h * 0.5 + 8), caption, 29 if sub != "" else 24, fg, true)
+	var compact := h < 70 and sub != ""
+	if sub != "": text(ui, pos.x+18, pos.y+(20 if compact else 26), sub, 16, INK if hot else GOLD)
+	var font_size := 24 if compact or sub == "" else 29
+	var measured := FACE.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	if measured > w-50: font_size = maxi(14, floori(font_size*(w-50)/measured))
+	text(ui,pos.x+18,pos.y+(h-11 if compact else (h-17 if sub!="" else h*.5+8)),caption,font_size,fg,true)
 	var tip: = pos + Vector2(w - 19, 19 if sub != "" and w < 180 else h * 0.5)
 	ui.draw_polyline(PackedVector2Array([tip + Vector2(-6, -7), tip, tip + Vector2(-6, 7)]), fg, 2.5, true)
 
@@ -58,17 +62,17 @@ static func menu(app, ui):
 		text(ui, x + 3, y + 275, "Beyond Roads. Beyond Limits.", 25)
 		text(ui, x + 3, h - 266, "M O S S G A T E    /    0 1", 18, GOLD)
 		var active: bool = p.job != ""
-		tile(ui, "pause", Rect2(x, h - 243, 339, 88), "CONTINUE" if active else "FREE ROAM", Jobs.ROUTES[p.job].name.to_upper() if active else "EXPLORE THE RIDGE", true)
+		tile(ui, "pause", Rect2(x, h - 243, 339, 88), "CONTINUE" if active else "FREE ROAM", app.Catalog.route(p.job).name.to_upper() if active else "EXPLORE THE RIDGE", true)
 		var col: = (end - x - 36) / 4
 		for i in 4:
 			var ids: = ["garage", "missions", "map", "career"]
 			var headings: = ["GARAGE", "CHALLENGES", "TRAIL MAP", "CAREER"]
-			var notes: = [Fleet.NAMES[p.vehicle].to_upper() + "  /  4×4", "%d CONTRACTS" % Jobs.ROUTES.size(), "%d DISCOVERIES" % p.found.size(), "%d COMPLETE" % p.done.size()]
+			var notes: = [Fleet.NAMES[p.vehicle].to_upper() + ("  /  6×6" if app.car.wheel_count == 6 else ""), "%d CONTRACTS" % (Jobs.ROUTES.size()+app.Catalog.VERTICAL_SLICE_10.size()), "%d DISCOVERIES" % p.found.size(), "%d COMPLETE" % p.done.size()]
 			tile(ui, ids[i], Rect2(x + i * (col + 12), h - 125, col, 89), headings[i], notes[i])
 	elif app.menu == "garage":
 		text(ui, x, y + 35, "BINARY BUILDS   /   VEHICLE BAY", 19, GOLD)
-		text(ui, x, y + 107, Fleet.NAMES[p.vehicle].to_upper(), 77, WHITE, true)
-		text(ui, x, y + 143, Fleet.CLASSES[p.vehicle].to_upper() + "    /    0%d OF 0%d" % [p.vehicle + 1, 4 if "kestrel" in p.owned else 3], 23)
+		text(ui, x, y + 107, Fleet.NAMES[p.vehicle].to_upper(), 49 if p.vehicle >= 4 else 77, WHITE, true)
+		text(ui, x, y + 143, Fleet.CLASSES[p.vehicle].to_upper() + "    /    0%d OF 0%d" % [p.vehicle + 1, Fleet.SPECS.size()], 23)
 		tile(ui, "vehicle_prev", Rect2(x, y + 168, 154, 57), "PREV")
 		tile(ui, "vehicle_next", Rect2(x + 165, y + 168, 163, 57), "NEXT", "", true)
 		var spec = app.car.spec
@@ -78,14 +82,18 @@ static func menu(app, ui):
 			var values: = ["%d KG" % int(app.car.mass), "%d NM" % int(peak * app.car.engine_gain), "%.2f M" % spec.wheelbase]
 			text(ui, x + i * 133, y + 267, ["MASS", "TORQUE", "WHEELBASE"][i], 16, SOFT)
 			text(ui, x + i * 133, y + 300, values[i], 29, WHITE, true)
+		var fitted: Dictionary = p.parts.get(str(p.vehicle),{}).get("fitted",{})
 		var parts: = [["paint", "PAINT", app.Screens.PAINT[p.paint]], ["tyres", "TYRES", "Bog tread" if p.tyres else "All terrain"], ["tune", "ENGINE", "High torque" if p.tune else "Stock"], ["rack", "BASKET", "Fitted" if p.rack else "Removed"]]
 		for i in parts.size():
 			var part = parts[i]
-			tile(ui, part[0], Rect2(x + (i % 2) * 169, y + 324 + int(i / 2) * 88, 160, 79), part[2].to_upper(), part[1])
+			if (i == 1 and fitted.has("wheels")) or (i == 2 and fitted.has("engine")):
+				part = ["parts",part[1],"Custom"]
+			tile(ui, part[0] if part[0] != "parts" else "upgrade_"+str(i), Rect2(x + (i % 2) * 169, y + 324 + int(i / 2) * 88, 160, 79), part[2].to_upper(), part[1])
 		tile(ui, "service", Rect2(x, y + 510, 330, 55), "SERVICE & END RUN")
 		tile(ui, "back", Rect2(x, y + 594, 153, 55), "BACK")
 		tile(ui, "drive", Rect2(end - 196, y + 577, 196, 72), "DRIVE", "AUTO-SAVED", true)
-		text(ui, x + 205, y + 631, "Switching vehicles returns to the last checkpoint.", 18, SOFT)
+		tile(ui,"fleet",Rect2(x+168,y+594,160,55),"FLEET")
+		tile(ui,"parts",Rect2(x+343,y+594,180,55),"UPGRADES")
 		if app.body.mud > 0.001: tile(ui, "wash", Rect2(end - 567, y + 7, 164, 52), "WASH", "", true)
 		tile(ui, "studio", Rect2(end - 391, y + 7, 188, 52), "LIGHT  /  "+["NEUTRAL","ICE","SUNSET"][app.gallery.bay.lighting])
 		tile(ui, "rotate", Rect2(end - 191, y + 7, 191, 52), "ROTATE VIEW")
@@ -99,6 +107,7 @@ static func menu(app, ui):
 			text(ui, x, y + 200 + row * 46, Jobs.ROUTES[id].name, 26)
 			text(ui, x + 235, y + 200 + row * 46, "CLEARED" if id in p.done else "OPEN", 20, GOLD if id in p.done else SOFT)
 			row += 1
+		text(ui,x+460,y+205,"%d / 10 MOSSGATE    •    %d REP" % [p.done.filter(func(id): return id.begins_with("vs_")).size(), p.reputation],24,GOLD)
 		text(ui, x, y + 521, "BEST BRIDGE SPRINT     " + ("%.1f s" % (p.best / 60.0) if p.best > 0 else "—"), 23)
 		tile(ui, "back", Rect2(x, y + 585, 167, 60), "BACK")
 		tile(ui, "missions", Rect2(x + 183, y + 585, 208, 60), "CHALLENGES", "", true)
@@ -126,7 +135,8 @@ static func settings(app, ui):
 		var row = entries[i]
 		tile(ui, row[0], Rect2(x + (i % 3) * step, y + 82 + int(i / 3) * 97, step - 12, 86), row[2].to_upper(), row[1])
 	tile(ui, "back", Rect2(x + 2 * step, y + 470, step - 12, 86), "BACK", "RETURN", true)
-	var status: = "%s    /    %d FPS LIMIT    /    %d%% RESOLUTION" % [app.Screens.TIERS[app.tier].to_upper(), app.target_fps, roundi(ui.get_viewport().scaling_3d_scale * 100)]
+	var status: = "%s    /    %d FPS LIMIT    /    %d%% RESOLUTION" % [app.Screens.TIERS[app.tier+1].to_upper(), app.target_fps, roundi(ui.get_viewport().scaling_3d_scale * 100)]
+	tile(ui,"controls",Rect2(x+width-212,y+569,212,58),"TOUCH SETUP")
 	text(ui, x, y + 600, status, 22, WHITE)
 	var note: = "Speed blur requires Medium or higher. Reflections at the ford require High or Ultra."
 	if app.career.error or app.career.save.warning != "": note = "Settings could not be saved." if app.career.error else app.career.save.warning
@@ -143,7 +153,7 @@ static func store(app, ui):
 	text(ui, x, y + 53, "TRAIL REWARDS", 56, WHITE, true)
 	text(ui, x + col + 32, y + 49, "LEVEL %d     /     %d XP" % [eco.level(p), p.xp], 28)
 	text(ui, x + w - 222, y + 49, "%d COINS" % p.credits, 31, GOLD, true)
-	var progress: = 1.0 if eco.level(p) == 10 else float(p.xp % 150) / 150.0
+	var progress: = 1.0 if eco.level(p) == eco.MAX_LEVEL else float(p.xp % 150) / 150.0
 	ui.draw_rect(Rect2(x, y + 72, w, 5), INK)
 	ui.draw_rect(Rect2(x, y + 72, w * progress, 5), GOLD)
 	text(ui, x, y + 116, "GARAGE STORE", 21, GOLD)
@@ -173,3 +183,63 @@ static func store(app, ui):
 	if app.selection != "":
 		var offer = eco.ITEMS[app.selection]
 		tile(ui, "confirm", Rect2(x + col + 32, y + 582, col, 63), "BUY " + offer[0].to_upper() + "   /   %d COINS" % offer[2], "", true)
+
+static func expansion(app, ui):
+	var p: Dictionary = app.career.save.data
+	var x: float = ui.margin + 34
+	var y: float = (ui.size.y-650)*.5
+	var w: float = ui.size.x - 2*x
+	var half := (w-18)*.5
+	var titles := {"missions":"MOSSGATE CHALLENGES","fleet":"VEHICLE FLEET","controls":"TOUCH SETUP","parts":"WORKSHOP"}
+	var back := "back"
+	ui.draw_rect(Rect2(Vector2.ZERO,ui.size),Color("0c171cf6"))
+	text(ui,x,y+19,"BINARY BUILDS    /    OFFROAD",17,GOLD)
+	text(ui,x,y+73,titles[app.menu],52,WHITE,true)
+	text(ui,x+w-303,y+63,"%d COINS   /   %d REP" % [p.credits,p.reputation],23,GOLD)
+	var note := ""
+	match app.menu:
+		"missions":
+			for i in app.Catalog.VERTICAL_SLICE_10.size():
+				var job: Dictionary = app.Catalog.VERTICAL_SLICE_10[i]
+				var sub := "LV %d    /    %s" % [job.difficulty,"CLEARED" if job.id in p.done else "+%d COINS" % job.credits]
+				if not job.allow_recovery: sub += "    /    NO RESET"
+				tile(ui,"job_"+job.id,Rect2(x+(i%2)*(half+18),y+95+int(i/2)*94,half,82),"%02d    %s" % [i+1,job.name.to_upper()],sub,p.job==job.id)
+			tile(ui,"classic",Rect2(x+190,y+580,280,64),"CLASSIC CONTRACTS")
+			tile(ui,"job_",Rect2(x+w-330,y+580,330,64),"ABANDON   /   FREE ROAM")
+		"fleet":
+			back = "back_parts"
+			for i in Fleet.NAMES.size():
+				var sub: String = Fleet.CLASSES[i].to_upper()
+				if i==3 and "kestrel" not in p.owned: sub = "UNLOCK IN STORE   /   LV 2   •   600 COINS"
+				tile(ui,"rig_"+str(i),Rect2(x+(i%2)*(half+18),y+98+int(i/2)*110,half,96),Fleet.NAMES[i].to_upper(),sub,i==p.vehicle)
+			note = app.store_note if app.store_note != "" else "Switching vehicles returns you to the last checkpoint."
+		"controls":
+			back = "back_controls"
+			var step := (w+12)/3.
+			var i := 0
+			for key in app.Controls.CHOICES:
+				var value = p.controls[key]
+				var units := str(roundi(value))+" PX" if key in ["wheel_size","pedal_offset_x","pedal_offset_y"] else ""
+				if key=="left_handed": units = "ON" if value else "OFF"
+				elif units=="": units = str(roundi(value*100))+"%"
+				tile(ui,"control_"+key,Rect2(x+(i%3)*step,y+110+int(i/3)*146,step-12,130),units,key.replace("_"," ").to_upper())
+				i += 1
+			note = "Tap to cycle. Sensitivity adjusts the base setting. Vibration must be enabled in Settings."
+		"parts":
+			back = "back_parts"
+			for i in app.Parts.SLOTS.size():
+				var slot: String = app.Parts.SLOTS[i]
+				var kit: Dictionary = p.parts.get(str(p.vehicle),{"owned":[],"fitted":{}})
+				var step := (w-214)/3.
+				var top: float = y+92+i*68
+				text(ui,x,top+40,slot.to_upper(),21,SOFT)
+				var options: Array = [""] + app.Parts.OPTIONS[i]
+				for j in options.size():
+					var id: String = options[j]
+					var item: Dictionary = app.Parts.part(slot,id)
+					var active: bool = kit.fitted.get(slot,"")==id
+					var sub := "FITTED" if active else ("EQUIP" if id=="" or id in kit.owned else "BUY   /   %d COINS" % item.cost)
+					tile(ui,"fit:"+slot+":"+id,Rect2(x+214+j*step,top,step-10,62),item.get("name","Stock").to_upper(),sub,active)
+			note = app.store_note if app.store_note != "" else Fleet.NAMES[p.vehicle]+"   /   Tap BUY to purchase and fit on this vehicle. Stock restores base tuning."
+	tile(ui,back,Rect2(x,y+580,170,64),"BACK")
+	if note != "": text(ui,x+192,y+621,note,22,GOLD)

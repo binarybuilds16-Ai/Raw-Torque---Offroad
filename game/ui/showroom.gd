@@ -1,5 +1,6 @@
 extends Node3D
 const Shell = preload("res://physics/bodywork.gd")
+var wheel_count := 4
 var model: = -1
 var spec
 var mounts: = []
@@ -41,7 +42,7 @@ func _ready():
 	var plane: = PlaneMesh.new()
 	plane.size = Vector2(0.8, 1.02)
 	plane.material = contact
-	for i in 4:
+	for i in 6:
 		var pad: = MeshInstance3D.new()
 		pad.mesh = plane
 		pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -56,12 +57,21 @@ func sync():
 		model = car.model
 		spec = car.spec
 		mounts = car.mounts.duplicate()
-		for i in 4: pads[i].position = mounts[i] - Vector3.UP * 0.754
-		travel.fill(car.mass * 2.45 / spec.spring)
+		wheel_count = mounts.size()
+		spin.resize(wheel_count)
+		spin.fill(0.)
+		travel.resize(wheel_count)
+		for i in pads.size():
+			pads[i].visible = i < wheel_count
+			if i < wheel_count: pads[i].position = mounts[i] - Vector3.UP * 0.754
+		travel.fill(car.mass * 9.8 / wheel_count / spec.spring)
 		showcase = Shell.new()
 		add_child(showcase)
 		showcase.position.y = spec.radius + spec.rest - travel[0] - 0.757
-	showcase.finish(car.paint, app.career.save.data.tyres, app.career.save.data.light)
+	spec = car.spec
+	travel.fill(car.mass * 9.8 / wheel_count / spec.spring)
+	showcase.position.y = spec.radius + spec.rest - travel[0] - 0.757
+	showcase.finish(car.paint, app.body.bog_tread, app.career.save.data.light)
 	showcase.set_lamps(app.lamps.visible)
 	showcase.apply_soil(app.body.mud)
 	showcase.rack.visible = app.body.rack.visible
@@ -69,7 +79,7 @@ func sync():
 	update_view(0.)
 
 func select(screen: String):
-	visible = screen == "garage"
+	visible = screen in ["garage","parts","fleet"]
 	if visible:
 		sync()
 		lens.make_current()
@@ -83,19 +93,20 @@ func update_view(dt: float):
 	if not still and home_lens.current: clock += dt
 	if visible:
 		if dt>0 and is_equal_approx(view_angle,angle) and is_equal_approx(view_height,elevation): return
-		var radius: float = [8.05, 8.87, 7.52, 7.58][model]
+		var radius: float = [8.05, 8.87, 7.52, 7.58, 8.8, 9.45, 9.6, 8.7][model]
 		var blend := 1. if still or dt==0 else 1.-exp(-14.*dt)
 		view_angle = lerpf(view_angle,angle,blend)
 		view_height = lerpf(view_height,elevation,blend)
 		lens.position = Vector3(radius * sin(view_angle), view_height, radius * cos(view_angle))
 		lens.look_at(global_position + Vector3.UP * 0.31)
-		lens.h_offset = -1.25
+		lens.fov = 43. if model == 5 else 34.
+		lens.h_offset = -1.7 if model == 5 else -1.25
 	elif home_lens.current:
 		if dt>0 and still: return
 		var car = app.car
 		var yaw: float = car.rotation.y + 2.29 + (0. if still else 0.115 * sin(clock * 0.23))
 		var focus: Vector3 = car.global_position + Vector3.UP * 0.29
-		home_lens.global_position = focus + Vector3(sin(yaw), 0, cos(yaw)) * float([7.22, 8.25, 6.94, 6.94][car.model]) + Vector3.UP * 1.42
+		home_lens.global_position = focus + Vector3(sin(yaw), 0, cos(yaw)) * float([7.22, 8.25, 6.94, 6.94, 8.1, 10.9, 8.9, 8.1][car.model]) + Vector3.UP * 1.42
 		home_lens.look_at(focus)
 		home_lens.h_offset = -1.13
 		home_lens.v_offset = - 0.17

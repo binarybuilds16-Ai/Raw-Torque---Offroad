@@ -2,7 +2,11 @@ extends RefCounted
 const Economy = preload("res://core/economy.gd")
 const Jobs = preload("res://core/jobs.gd")
 const EXTRA: = {"weather": 0, "fps": 0, "scale": 0, "follow": 1, "shadows": true, "speedometer": false, "lights": 0}
-const DEFAULT: = {"reduced_motion": false, "blur": false, "owned": [], "claimed": [], "paid_level": 1, "test_pack": false, "weather": 0, "fps": 0, "scale": 0, "follow": 1, "shadows": true, "speedometer": false, "lights": 0, "vehicle": 0, "builds": {}, "light": 0, "credits": 0, "xp": 0, "done": [], "found": [], "best": 0, "job": "", "index": 0, "pad": "Garage", "paint": 0, "tyres": false, "tune": false, "rack": true, "graphics": 0, "steering": 0, "sensitivity": 1, "layout": 0, "audio": true, "vibrate": false}
+const SCHEMA := 7
+const Catalog = preload("res://missions/challenge_catalog.gd")
+const Controls = preload("res://controls/control_config.gd")
+const Parts = preload("res://garage/customization.gd")
+const DEFAULT: = {"parts": {}, "controls": Controls.DEFAULT, "reputation": 0, "reduced_motion": false, "blur": false, "owned": [], "claimed": [], "paid_level": 1, "test_pack": false, "weather": 0, "fps": 0, "scale": 0, "follow": 1, "shadows": true, "speedometer": false, "lights": 0, "vehicle": 0, "builds": {}, "light": 0, "credits": 0, "xp": 0, "done": [], "found": [], "best": 0, "job": "", "index": 0, "pad": "Garage", "paint": 0, "tyres": false, "tune": false, "rack": true, "graphics": 0, "steering": 0, "sensitivity": 1, "layout": 0, "audio": true, "vibrate": false}
 var data: = DEFAULT.duplicate(true)
 var prefix: = "user://mica"
 var generation: = 0
@@ -17,7 +21,7 @@ func valid(p) -> bool:
 			if typeof(p[k]) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(p[k]) or p[k] != floor(p[k]) or p[k] < 0 or p[k] > 1000000000: return false
 			p[k] = int(p[k])
 		elif typeof(p[k]) != typeof(DEFAULT[k]): return false
-	for pair in [["fps", 2], ["scale", 3], ["lights", 2], ["weather", 2], ["follow", 2], ["vehicle", 3], ["light", 2], ["graphics", 5], ["steering", 2], ["sensitivity", 2], ["layout", 2], ["paint", 6]]:
+	for pair in [["fps", 2], ["scale", 3], ["lights", 2], ["weather", 2], ["follow", 2], ["vehicle", 7], ["light", 2], ["graphics", 6], ["steering", 2], ["sensitivity", 2], ["layout", 2], ["paint", 6]]:
 		if p[pair[0]] > pair[1]: return false
 	if p.reduced_motion and p.blur: return false
 	if p.paid_level < 1 or p.paid_level > Economy.level(p): return false
@@ -30,8 +34,13 @@ func valid(p) -> bool:
 			visited[id] = true
 	if (p.vehicle == 3 or p.builds.has("3")) and "kestrel" not in p.owned: return false
 	if not Economy.paint_ok(p, p.paint): return false
+	if not Controls.valid_save(p.controls): return false
+	if p.parts.has("3") and "kestrel" not in p.owned: return false
+	for id in p.parts.keys() + p.builds.keys():
+		if id not in ["0","1","2","3","4","5","6","7"]: return false
+	for kit in p.parts.values():
+		if not Parts.valid_kit(kit): return false
 	for id in p.builds:
-		if id not in ["0", "1", "2", "3"]: return false
 		var kit = p.builds[id]
 		if typeof(kit) != TYPE_DICTIONARY or kit.size() != 4: return false
 		for k in ["tyres", "rack", "tune"]:
@@ -39,19 +48,19 @@ func valid(p) -> bool:
 		if typeof(kit.get("paint")) not in [TYPE_FLOAT, TYPE_INT] or kit.paint != floor(kit.paint) or kit.paint < 0 or kit.paint > 6: return false
 		kit.paint = int(kit.paint)
 		if not Economy.paint_ok(p, kit.paint): return false
-	if p.pad not in Jobs.PADS or (p.job != "" and p.job not in Jobs.ROUTES): return false
-	if p.index >= (1 if p.job == "" else Jobs.ROUTES[p.job].gates.size()): return false
+	if p.pad not in Jobs.PADS or (p.job != "" and Catalog.route(p.job).is_empty()): return false
+	if p.index >= (1 if p.job == "" else Catalog.route(p.job).gates.size()): return false
 	for field in ["done", "found"]:
 		var seen: = {}
 		for id in p[field]:
 			if typeof(id) != TYPE_STRING or id in seen: return false
-			if id not in (Jobs.PADS if field == "found" else Jobs.ROUTES.keys()): return false
+			if (id not in Jobs.PADS if field == "found" else Catalog.route(id).is_empty()): return false
 			seen[id] = true
 	return true
 
 func encode(p: Dictionary, n: int) -> String:
 	var body: = JSON.stringify(p)
-	return JSON.stringify({"schema": 6, "generation": n, "payload": body, "sha256": ("6\n%d\n%s" % [n, body]).sha256_text()})
+	return JSON.stringify({"schema": SCHEMA, "generation": n, "payload": body, "sha256": ("%d\n%d\n%s" % [SCHEMA, n, body]).sha256_text()})
 
 func read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {}
@@ -64,7 +73,7 @@ func read(path: String) -> Dictionary:
 	for key in ["schema", "generation"]:
 		var value = env.get(key)
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or value != floor(value) or value < 0 or value > 2147483647: return {}
-	if env.schema > 6:
+	if env.schema > SCHEMA:
 		blocked = true
 		return {}
 	if typeof(env.get("payload")) != TYPE_STRING or typeof(env.get("sha256")) != TYPE_STRING: return {}
@@ -79,6 +88,11 @@ func read(path: String) -> Dictionary:
 		p.merge({"vehicle": 0, "builds": {}, "light": 0})
 	if env.schema == 0 and typeof(p) == TYPE_DICTIONARY:
 		p.merge(DEFAULT.duplicate(true))
+	if env.schema < 7 and typeof(p) == TYPE_DICTIONARY:
+		p.merge({"parts": {}, "controls": Controls.DEFAULT.duplicate(), "reputation": 0})
+		# Potato was inserted before Ultra Low. Auto remains zero.
+		if typeof(p.get("graphics")) in [TYPE_INT,TYPE_FLOAT] and p.graphics > 0:
+			p.graphics += 1
 	if not valid(p): return {}
 	return {"generation": int(env.generation), "data": p}
 

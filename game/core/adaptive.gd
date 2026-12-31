@@ -41,7 +41,7 @@ func sample(dt: float, tier: int, target: int) -> int:
 	if ratio < .84 or missed > .24:
 		cooldown = 24.
 		streak = 0
-		return maxi(1,tier-1)
+		return maxi(0,tier-1)
 	if ratio > .97 and missed < .035 and cooldown <= 0.:
 		streak += 1
 		if streak >= 4:

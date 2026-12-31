@@ -16,7 +16,7 @@ var headlights: StandardMaterial3D
 var tail: StandardMaterial3D
 var dampers: Array[Node3D] = []
 var arms: Array[Node3D] = []
-var axle
+var axles: Array[Node3D] = []
 var rack
 var cargo
 
@@ -36,7 +36,7 @@ func _ready():
 				glazing.set_shader_parameter("studio", not car is RigidBody3D)
 				mesh.set_surface_override_material(slot, glazing)
 			if material.resource_name.begins_with("Lens"):
-				headlights = material.duplicate()
+				if not headlights: headlights = material.duplicate()
 				headlights.emission = Color("fff1cd")
 				mesh.set_surface_override_material(slot, headlights)
 			if material.resource_name.begins_with("Lamp"):
@@ -46,6 +46,9 @@ func _ready():
 					tail.emission = Color("ff1a06")
 				mesh.set_surface_override_material(slot, tail)
 			if material.resource_name.begins_with("Paint"):
+				if paint_material:
+					mesh.set_surface_override_material(slot, paint_material)
+					continue
 				paint_material = ShaderMaterial.new()
 				paint_material.shader = preload("res://art/enamel.gdshader")
 				paint_material.set_shader_parameter("panorama", preload("res://art/sky.hdr"))
@@ -77,7 +80,8 @@ func _ready():
 	plate.position = Vector3(0.409, 0.269, 2.122)
 	if car.model != 0: plate.position = Vector3(0, 0.24, 2.404 if car.model == 1 else 1.824)
 	add_child(plate)
-	axle = S.box(self, Vector3.ZERO, Vector3(1.65, 0.11, 0.13), Color("192328"))
+	for pair in range(2,car.mounts.size(),2):
+		axles.append(S.box(self, Vector3.ZERO, Vector3(car.spec.track, 0.11, 0.13), Color("192328")))
 	var w_count: int = int(car.wheel_count) if "wheel_count" in car else 4
 	for i in w_count:
 		var hub: = Node3D.new()
@@ -144,7 +148,7 @@ func _process(dt):
 	if tail and car is RigidBody3D:
 		tail.emission_energy_multiplier = 3.2 if car.brake > 0 or car.assist_brake > 0.01 or car.park else 0.13
 	for i in hubs.size():
-		hubs[i].position = car.mounts[i] - Vector3.UP * (car.spec.rest - (car.spec.mass_kg * 2.45 / car.spec.spring if dt == 0 else car.travel[i]))
+		hubs[i].position = car.mounts[i] - Vector3.UP * (car.spec.rest - (car.spec.mass_kg * 9.8 / hubs.size() / car.spec.spring if dt == 0 else car.travel[i]))
 		var side: = signf(hubs[i].position.x)
 		var foot: Vector3 = hubs[i].position - Vector3.RIGHT * side * 0.208
 		var cap: Vector3 = car.mounts[i] - Vector3.RIGHT * side * 0.338 + Vector3.UP * 0.158
@@ -157,5 +161,7 @@ func _process(dt):
 		arms[i].rotation.z = atan2((foot.y - pivot.y) * side, absf(foot.x - pivot.x))
 		hubs[i].rotation.y = car.steer if i < 2 else 0
 		rims[i].rotate_x( - car.spin[i] * dt)
-	axle.position = (hubs[2].position + hubs[3].position) / 2
-	axle.rotation.z = atan2(car.travel[3] - car.travel[2], car.spec.track)
+	for i in axles.size():
+		var left := 2 + i * 2
+		axles[i].position = (hubs[left].position + hubs[left+1].position) / 2
+		axles[i].rotation.z = atan2(car.travel[left+1] - car.travel[left], car.spec.track)

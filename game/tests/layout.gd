@@ -11,7 +11,7 @@ func run():
 	hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	for size in [Vector2(1280,720),Vector2(1600,720),Vector2(1280,960)]:
 		hud.size = size
-		for screen in ["home","garage","settings","pause","missions","map","career","store","guide","results",""]:
+		for screen in ["home","garage","settings","pause","missions","classic","controls","parts","fleet","map","career","store","guide","results",""]:
 			app.show_screen(screen)
 			await process_frame
 			await process_frame
@@ -36,5 +36,61 @@ func run():
 				assert(app.car.turn<0 and app.car.throttle>0)
 				hud.release_all()
 		print("Layout passed ",size)
+	app.show_screen("garage")
+	app.action("rig_3")
+	assert(app.menu=="store" and app.car.model==0)
+	var profile = app.career.save.data.duplicate(true)
+	profile.owned.append("kestrel")
+	profile.credits = 5000
+	assert(app.career.commit(profile))
+	for i in 8:
+		app.action("rig_"+str(i))
+		assert(app.car.model==i and app.gallery.model==i)
+		assert(app.gallery.lens.position.length() < 10.6)
+		var wheels := 6 if i==5 else 4
+		assert(app.body.hubs.size()==wheels and app.gallery.showcase.hubs.size()==wheels)
+		app.action("drive")
+		for frame in 4: await physics_frame
+		assert(app.car.position.is_finite())
+		app.action("garage")
+	app.action("rig_5")
+	app.action("parts")
+	app.action("fit:engine:turbo_kit")
+	assert(app.car.engine_gain>1.2 and app.career.save.data.credits==4320)
+	app.action("fit:engine:")
+	assert(app.car.engine_gain==1.)
+	app.action("fit:engine:turbo_kit")
+	assert(app.career.save.data.credits==4320)
+	app.action("back_parts")
+	app.action("rig_0")
+	assert(app.car.engine_gain==1.)
+	app.action("rig_5")
+	assert(app.car.engine_gain>1.2)
+	var restored = preload("res://core/profile.gd").new()
+	restored.prefix = app.career.save.prefix
+	restored.restore()
+	assert(restored.data.vehicle==5 and restored.data.parts["5"].fitted.engine=="turbo_kit")
+	for mode in 7:
+		app.action("graphics")
+		assert(app.career.save.data.graphics==(mode+1)%7)
+		if mode<6: assert(app.tier==mode)
+	app.action("control_left_handed")
+	app.action("control_button_scale")
+	app.action("drive")
+	await process_frame
+	await process_frame
+	assert(hud.zones.gas.position.x<hud.zones.left.position.x)
+	app.action("camera")
+	assert(app.camera.hood)
+	app.action("camera")
+	assert(app.camera.cockpit)
+	app.action("camera")
+	assert(app.camera.inspection)
+	app.action("camera")
+	assert(not app.camera.inspection and not app.camera.cockpit)
+	for job in app.Catalog.VERTICAL_SLICE_10:
+		app.action("job_"+job.id)
+		assert(app.career.target()==job.gates[0])
+		assert(app.body.cargo.visible==(job.category=="cargo_delivery"))
 	print("LAYOUT PASSED")
 	quit()

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 — Android gameplay preview
+
+- Connected Fleet, Workshop, Touch Setup, seven graphics modes, camera cycling and ten Mossgate challenges to live play.
+- Added variable showroom wheel arrays, contact shadows, rear axles and vehicle-specific lighting positions. Corrected Atlas garage framing and servicing of large fuel tanks.
+- Added schema 7 migration for controls, parts, reputation and inserted graphics tier. Kept all seven original contracts and existing vehicle indices.
+- Added integration checks to the existing suites. Updated the invalid-preset and future-schema fixtures for the new upper bounds.
+- ARM64 preview code 11 uses the 0.6.1 debug signer. The 0.7.0 certificate is different. Use the parallel package for a fresh profile alongside that installation.
+
 ## 2.0-foundation (Phases 0–14)
 - **Phases 0–1:** Added architecture docs, benchmarking procedures, Android tier budgets, headless benchmark runner, and desktop baseline report.
 - **Phase 2:** Modularized vehicle physics into `drivetrain/`, `suspension/`, `tyres/`, and `recovery/` with 4×4/6×6 support, front/rear/center diff locks, manual shift, tyre pressure, and component damage.

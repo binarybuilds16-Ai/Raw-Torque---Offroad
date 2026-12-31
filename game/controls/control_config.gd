@@ -45,3 +45,21 @@ func valid() -> bool:
 		and data.camera_sensitivity >= 0.4 and data.camera_sensitivity <= 2.0
 		and data.vibration_intensity >= 0.0 and data.vibration_intensity <= 1.0
 	)
+
+const CHOICES := {
+	"button_scale": [1.0, 1.15, 0.85],
+	"button_opacity": [0.88, 1.0, 0.55],
+	"wheel_size": [204.0, 240.0, 168.0],
+	"left_handed": [false, true],
+	"steering_sensitivity": [1.0, 1.25, 0.75],
+	"camera_sensitivity": [1.0, 1.25, 0.75],
+	"pedal_offset_x": [0.0, -40.0, -80.0],
+	"pedal_offset_y": [0.0, -30.0, -60.0],
+	"vibration_intensity": [0.7, 1.0, 0.4],
+}
+
+static func valid_save(values: Dictionary) -> bool:
+	if values.size() != CHOICES.size(): return false
+	for key in CHOICES:
+		if values.get(key) not in CHOICES[key]: return false
+	return true

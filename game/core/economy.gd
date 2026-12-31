@@ -38,7 +38,7 @@ static func earned(p: Dictionary, id: String) -> bool:
 		"scout": return p.found.size() >= 5
 		"salt": return "dunes" in p.done
 		"peak": return "Summit" in p.found
-		"veteran": return p.done.size() >= 7
+		"veteran": return preload("res://core/jobs.gd").ROUTES.keys().all(func(route): return route in p.done)
 	return false
 
 static func paint_ok(p: Dictionary, index: int) -> bool:

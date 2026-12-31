@@ -61,3 +61,66 @@ static func apply_upgrades(base_mass: float, base_grip: float, base_torque: floa
 			out.fuel_mult *= float(entry.get("fuel_mult", 1.0))
 			out.damage_mult *= float(entry.get("damage_mult", 1.0))
 	return out
+
+# One part per slot. Use the catalog as the only source of prices and modifiers.
+const SLOTS := ["wheels", "suspension", "engine", "transmission", "protection", "recovery", "lighting"]
+const OPTIONS := [["tyre_at","tyre_mt"], ["lift_2","damper_hd"], ["ecu_torque","turbo_kit"],
+	["crawler_box","highway_gears"], ["skid_plate","steel_bumper"], ["winch_hd"], ["light_bar"]]
+
+static func part(slot: String, id: String) -> Dictionary:
+	if slot not in SLOTS or id not in OPTIONS[SLOTS.find(slot)]: return {}
+	for item in CATEGORIES[slot]:
+		if item.id == id: return item
+	return {}
+
+static func equip(career, slot: String, id: String) -> String:
+	var p: Dictionary = career.save.data.duplicate(true)
+	var key := str(p.vehicle)
+	if slot not in SLOTS: return "Unknown part"
+	var item := part(slot, id)
+	if id != "" and item.is_empty(): return "Unknown part"
+	var kit: Dictionary = p.parts.get(key, {"owned": [], "fitted": {}})
+	if id == "":
+		kit.fitted.erase(slot)
+	else:
+		if id not in kit.owned:
+			if p.credits < item.cost: return "Need %d more coins" % (item.cost - p.credits)
+			p.credits -= item.cost
+			kit.owned.append(id)
+		kit.fitted[slot] = id
+	p.parts[key] = kit
+	if not career.commit(p): return "Save failed"
+	career.record_ok = false
+	return "Stock restored" if id == "" else item.name + " fitted"
+
+static func valid_kit(kit) -> bool:
+	if typeof(kit) != TYPE_DICTIONARY or kit.size() != 2: return false
+	if typeof(kit.get("owned")) != TYPE_ARRAY or typeof(kit.get("fitted")) != TYPE_DICTIONARY: return false
+	var seen := {}
+	for id in kit.owned:
+		if typeof(id) != TYPE_STRING or seen.has(id): return false
+		if not OPTIONS.any(func(options): return id in options): return false
+		seen[id] = true
+	for slot in kit.fitted:
+		var id = kit.fitted[slot]
+		if not seen.has(id) or part(slot,id).is_empty(): return false
+	return true
+
+static func apply_vehicle(car, p: Dictionary, cargo: bool) -> void:
+	var fitted: Dictionary = p.parts.get(str(p.vehicle), {}).get("fitted", {})
+	var mods := apply_upgrades(car.spec.mass_kg, 1.16 if p.tyres and not fitted.has("wheels") else 1.0,
+		1.16 if p.tune and not fitted.has("engine") else 1.0, fitted.values())
+	car.mass = mods.mass_kg + (100 if cargo else 0) + (18 if p.rack or (cargo and p.vehicle == 0) else 0)
+	car.engine_gain = mods.torque_gain
+	car.tyre_grip = mods.grip
+	car.fuel_mult = mods.fuel_mult
+	car.impact_mult = mods.damage_mult
+	for slot in fitted:
+		var item := part(slot, fitted[slot])
+		car.spec.rest += item.get("rest_bonus",0.)
+		car.spec.spring *= item.get("spring_mult",1.)
+		car.spec.damper *= item.get("damper_mult",1.)
+		car.spec.winch_rating *= item.get("winch_mult",1.)
+		car.spec.low_range *= item.get("low_range_mult",1.)
+		car.spec.final_drive /= item.get("top_speed_mult",1.)
+		car.center_of_mass.y += item.get("stability_penalty",0.)

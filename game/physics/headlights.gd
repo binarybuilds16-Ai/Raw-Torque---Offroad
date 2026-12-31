@@ -3,7 +3,9 @@ extends Node3D
 # Two local additive halos and one shared tapered mesh. No full-screen bloom pass.
 const OFFSETS := [
 	Vector3(.714,.345,-2.206),Vector3(.74,.36,-2.44),
-	Vector3(.61,.34,-1.87),Vector3(.62,.33,-1.87)]
+	Vector3(.61,.34,-1.87),Vector3(.62,.33,-1.87),
+	Vector3(.66,.58,-2.21),Vector3(.78,.88,-2.77),
+	Vector3(.74,.62,-2.47),Vector3(.74,.66,-2.15)]
 var scatter := ShaderMaterial.new()
 var cones := Node3D.new()
 

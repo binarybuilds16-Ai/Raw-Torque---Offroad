@@ -17,7 +17,7 @@ var shape: = SphereShape3D.new()
 
 const HOOD_OFFSETS := [
 	Vector3(0, 1.09, -1.24), Vector3(0, 1.12, -1.14), Vector3(0, 0.97, -0.76), Vector3(0, 0.87, -0.801),
-	Vector3(0, 1.16, -1.28), Vector3(0, 1.42, -1.78), Vector3(0, 1.24, -1.35), Vector3(0, 1.28, -1.22),
+	Vector3(0, 1.16, -1.28), Vector3(0, 1.86, -2.82), Vector3(0, 1.24, -1.35), Vector3(0, 1.28, -1.22),
 ]
 const COCKPIT_OFFSETS := [
 	Vector3(-0.36, 0.84, -0.25), Vector3(-0.36, 0.88, -0.22), Vector3(-0.34, 0.78, -0.10), Vector3(-0.30, 0.72, -0.12),
