@@ -17,7 +17,7 @@ func valid(p) -> bool:
 			if typeof(p[k]) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(p[k]) or p[k] != floor(p[k]) or p[k] < 0 or p[k] > 1000000000: return false
 			p[k] = int(p[k])
 		elif typeof(p[k]) != typeof(DEFAULT[k]): return false
-	for pair in [["fps", 2], ["scale", 3], ["lights", 2], ["weather", 2], ["follow", 2], ["vehicle", 3], ["light", 2], ["graphics", 5], ["steering", 2], ["sensitivity", 2], ["layout", 2], ["paint", 6]]:
+	for pair in [["fps", 2], ["scale", 3], ["lights", 2], ["weather", 2], ["follow", 2], ["vehicle", 7], ["light", 2], ["graphics", 5], ["steering", 2], ["sensitivity", 2], ["layout", 2], ["paint", 6]]:
 		if p[pair[0]] > pair[1]: return false
 	if p.reduced_motion and p.blur: return false
 	if p.paid_level < 1 or p.paid_level > Economy.level(p): return false
@@ -31,7 +31,7 @@ func valid(p) -> bool:
 	if (p.vehicle == 3 or p.builds.has("3")) and "kestrel" not in p.owned: return false
 	if not Economy.paint_ok(p, p.paint): return false
 	for id in p.builds:
-		if id not in ["0", "1", "2", "3"]: return false
+		if id not in ["0", "1", "2", "3", "4", "5", "6", "7"]: return false
 		var kit = p.builds[id]
 		if typeof(kit) != TYPE_DICTIONARY or kit.size() != 4: return false
 		for k in ["tyres", "rack", "tune"]:

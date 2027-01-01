@@ -18,6 +18,7 @@ var gallery
 var origin_screen: = "home"
 var sky_env: Environment
 var rain: = preload("res://world/weather.gd").new()
+var env_sim := preload("res://world/dynamic_environment.gd").new()
 const Economy = preload("res://core/economy.gd")
 var account: = preload("res://ui/account.gd").new()
 var store_note: = ""
@@ -130,14 +131,34 @@ func action(id):
 			recover()
 			camera.snap()
 		"hood":
-			camera.hood = not camera.hood
-			camera.inspection = false
+			var mode_name: String = camera.cycle_mode()
+			notify("Camera  /  " + mode_name.to_upper())
 			camera.snap()
 		"camera":
 			camera.hood = false
+			camera.cockpit = false
 			camera.inspection = not camera.inspection
 			camera.yaw = car.rotation.y + (0.94 if camera.inspection else 0.0)
 			camera.pitch = 0.14 if camera.inspection else 0.31
+		"manual_mode":
+			car.manual_mode = not car.manual_mode
+			notify("Manual transmission" if car.manual_mode else "Automatic transmission")
+		"shift_up": car.shift_manual(1)
+		"shift_down": car.shift_manual(-1)
+		"front_lock":
+			car.front_lock = not car.front_lock
+			notify("Front diff locked" if car.front_lock else "Front diff open")
+		"center_lock":
+			car.center_lock = not car.center_lock
+			notify("Center diff locked" if car.center_lock else "Center diff open")
+		"tyre_pressure":
+			var pressures := [32.0, 18.0, 12.0]
+			var idx := pressures.find(car.tyre_pressure_psi)
+			car.tyre_pressure_psi = pressures[(idx + 1) % pressures.size()]
+			notify("Tyre pressure  %d PSI" % roundi(car.tyre_pressure_psi))
+		"sim_mode":
+			car.simulation_mode = not car.simulation_mode
+			notify("Simulation mode" if car.simulation_mode else "Casual mode")
 		"debug": hud.debug = OS.is_debug_build() and not hud.debug
 		"rope":
 			if car.anchor.is_finite(): car.anchor = Vector3.INF
@@ -165,7 +186,11 @@ func action(id):
 			else: show_screen("pause" if menu == "" else "")
 		"vehicle_prev", "vehicle_next":
 			var p = career.save.data.duplicate(true)
-			Fleet.switch(p, posmod(p.vehicle + (1 if id == "vehicle_next" else -1), Fleet.SPECS.size() if "kestrel" in p.owned else 3))
+			var step_dir := 1 if id == "vehicle_next" else -1
+			var next_idx := posmod(p.vehicle + step_dir, Fleet.SPECS.size())
+			if next_idx == 3 and "kestrel" not in p.owned:
+				next_idx = posmod(next_idx + step_dir, Fleet.SPECS.size())
+			Fleet.switch(p, next_idx)
 			if career.commit(p):
 				apply_options()
 				recover()
@@ -295,6 +320,8 @@ func set_light(index: int):
 		sky_env.sky.sky_material.energy_multiplier *= 0.61
 		sky_env.fog_density += 0.007 if p.weather == 1 else 0.021
 		sky_env.fog_light_color = Color("758392") if index != 2 else Color("25384a")
+	env_sim.set_weather(["clear", "rain", "fog"][p.weather])
+	car.weather_grip = env_sim.traction_multiplier()
 	if not lab: world.material.set_shader_parameter("rain", p.weather == 1)
 	var wet := 1.0 if p.weather == 1 else 0.0
 	body.paint_material.set_shader_parameter("wet",wet)
@@ -372,6 +399,9 @@ func draw_menu(ui):
 
 func _process(dt):
 	timer -= dt
+	if menu.is_empty():
+		env_sim.step(dt)
+		car.weather_grip = env_sim.traction_multiplier()
 	river.sync(camera,tier)
 	if film.visible and career.save.data.blur:
 		grading.set_shader_parameter("blur", .009*smoothstep(9.,24.,car.linear_velocity.length()) if not camera.inspection else 0.)

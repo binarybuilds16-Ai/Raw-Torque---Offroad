@@ -96,16 +96,18 @@ func _draw():
 	label(center + Vector2(-44, 5), "%02d" % roundi(car.linear_velocity.length() * (2.23694 if app.career.save.data.speedometer else 3.6)), 36, PALE, 88)
 	label(center + Vector2(-44, 26), "MPH" if app.career.save.data.speedometer else "KM/H", 12, MUTED, 88)
 	draw_style_box(info, Rect2(x + 114, 33, 154, 77))
-	label(Vector2(x + 125, 63), "R" if car.reverse else "D%d" % car.gear, 23, GOLD)
-	label(Vector2(x + 177, 61), "%d L" % roundi(car.fuel), 16)
+	var mode_tag := ("M" if car.manual_mode else "D") + "%d" % car.gear
+	label(Vector2(x + 125, 63), "R" if car.reverse else mode_tag, 23, GOLD)
+	label(Vector2(x + 177, 61), "%d L • %d PSI" % [roundi(car.fuel), roundi(car.tyre_pressure_psi)], 12)
 	var pitch_deg := roundi(rad_to_deg(car.rotation.x))
 	var roll_deg := roundi(rad_to_deg(car.rotation.z))
-	label(Vector2(x + 125, 94), "%d%% HULL  %d°/%d°" % [100 - car.damage, pitch_deg, roll_deg], 12, MUTED)
+	label(Vector2(x + 125, 94), "%d%% %s  %d°/%d°" % [100 - car.damage, "SIM" if car.simulation_mode else "HULL", pitch_deg, roll_deg], 12, MUTED)
 	draw_rect(Rect2(x + 176, 68, 79 * car.fuel / maxf(1.0, float(car.spec.fuel_capacity) if "fuel_capacity" in car.spec else 65.0), 4), GOLD)
 	for item in [["awd", "4WD" if car.awd else "2WD", car.awd], ["low", "LOW", car.low], ["lock", "LOCK", car.locked], ["rope", "WINCH", car.anchor.is_finite()], ["descent", "HDC", car.descent]]:
 		button(item[0], item[1], Rect2(x, 138, 84, 52), item[2])
 		x += 85
-	button("hood", "HOOD", Rect2(right - 388, 22, 86, 52), camera.hood)
+	var cam_lbl := "COCKPIT" if camera.cockpit else ("HOOD" if camera.hood else "CAM")
+	button("hood", cam_lbl, Rect2(right - 388, 22, 86, 52), camera.hood or camera.cockpit)
 	button("lights", ["AUTO", "LAMP", "OFF"][app.career.save.data.lights], Rect2(right - 298, 22, 86, 52), app.lamps.visible)
 	button("camera", "VIEW", Rect2(right - 204, 16, 64, 64), camera.inspection)
 	button("reset", "RESET", Rect2(right - 136, 16, 64, 64))
@@ -199,7 +201,13 @@ func _input(e):
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ESCAPE: app.navigate_back()
 		elif app.menu.is_empty():
-			var keys: = {KEY_X: "descent", KEY_H: "hood", KEY_B: "lights", KEY_R: "reset", KEY_C: "camera", KEY_V: "reverse", KEY_F: "awd", KEY_L: "low", KEY_K: "lock", KEY_J: "rope", KEY_SPACE: "park", KEY_F3: "debug"}
+			var keys: = {
+				KEY_X: "descent", KEY_H: "hood", KEY_B: "lights", KEY_R: "reset",
+				KEY_C: "camera", KEY_V: "reverse", KEY_F: "awd", KEY_L: "low",
+				KEY_K: "lock", KEY_J: "rope", KEY_SPACE: "park", KEY_F3: "debug",
+				KEY_M: "manual_mode", KEY_E: "shift_up", KEY_Z: "shift_down",
+				KEY_U: "front_lock", KEY_I: "center_lock", KEY_P: "tyre_pressure", KEY_O: "sim_mode"
+			}
 			if e.keycode in keys: app.action(keys[e.keycode])
 
 func _physics_process(dt):

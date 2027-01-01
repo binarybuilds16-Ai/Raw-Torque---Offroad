@@ -63,12 +63,14 @@ static func menu(app, ui):
 		for i in 4:
 			var ids: = ["garage", "missions", "map", "career"]
 			var headings: = ["GARAGE", "CHALLENGES", "TRAIL MAP", "CAREER"]
-			var notes: = [Fleet.NAMES[p.vehicle].to_upper() + "  /  4×4", "%d CONTRACTS" % Jobs.ROUTES.size(), "%d DISCOVERIES" % p.found.size(), "%d COMPLETE" % p.done.size()]
+			var wheel_lbl := "%d×%d" % [Fleet.SPECS[p.vehicle].wheel_count, Fleet.SPECS[p.vehicle].wheel_count]
+			var notes: = [Fleet.NAMES[p.vehicle].to_upper() + "  /  " + wheel_lbl, "%d CONTRACTS" % Jobs.ROUTES.size(), "%d DISCOVERIES" % p.found.size(), "%d COMPLETE" % p.done.size()]
 			tile(ui, ids[i], Rect2(x + i * (col + 12), h - 125, col, 89), headings[i], notes[i])
 	elif app.menu == "garage":
 		text(ui, x, y + 35, "BINARY BUILDS   /   VEHICLE BAY", 19, GOLD)
 		text(ui, x, y + 107, Fleet.NAMES[p.vehicle].to_upper(), 77, WHITE, true)
-		text(ui, x, y + 143, Fleet.CLASSES[p.vehicle].to_upper() + "    /    0%d OF 0%d" % [p.vehicle + 1, 4 if "kestrel" in p.owned else 3], 23)
+		var w_cfg := "%d×%d" % [Fleet.SPECS[p.vehicle].wheel_count, Fleet.SPECS[p.vehicle].wheel_count]
+		text(ui, x, y + 143, "%s  •  %s    /    %02d OF %02d" % [Fleet.CLASSES[p.vehicle].to_upper(), w_cfg, p.vehicle + 1, Fleet.SPECS.size()], 23)
 		tile(ui, "vehicle_prev", Rect2(x, y + 168, 154, 57), "PREV")
 		tile(ui, "vehicle_next", Rect2(x + 165, y + 168, 163, 57), "NEXT", "", true)
 		var spec = app.car.spec

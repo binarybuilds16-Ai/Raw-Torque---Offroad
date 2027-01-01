@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 (branch `feat/rt2-vertical-slice`)
+- Wired all 8 fleet vehicles (`Mica`, `Alder`, `Tern`, `Kestrel`, `Boreal SUV`, `Atlas 6×6`, `Warden Recovery`, `Tundra Crawler`) live across `profile.gd`, `main.gd`, `showroom.gd`, `headlights.gd`, and `dashboard.gd` (with 6 visual wheel hubs & 6 showroom contact shadow pads for `Atlas 6×6`, skipping unowned `Kestrel`).
+- Fixed out-of-bounds crash in `headlights.gd` and `showroom.gd` when selecting models `4..7`.
+- Wired `camera.cycle_mode()` (`Chase → Hood → Cockpit → Inspection`), manual shift (`M`/`E`/`Z`), front/center diff locks (`U`/`I`), tyre pressure (`P`), and Casual/Simulation mode (`O`) with live HUD badges.
+- Connected `DynamicEnvironment` to `car.weather_grip` so rain/storm/fog alter traction even on lowest graphics tiers.
+- Added `docs/IMPLEMENTATION_CLASSIFICATION.md` and `game/tests/live_integration.gd` (all 6 automated suites pass with zero errors).
+- Rebuilt and verified ARM64 preview APK `RawTorque-0.7.1.apk` (`versionCode=11`).
+
 ## 2.0-foundation (Phases 0–14)
 - **Phases 0–1:** Added architecture docs, benchmarking procedures, Android tier budgets, headless benchmark runner, and desktop baseline report.
 - **Phase 2:** Modularized vehicle physics into `drivetrain/`, `suspension/`, `tyres/`, and `recovery/` with 4×4/6×6 support, front/rear/center diff locks, manual shift, tyre pressure, and component damage.

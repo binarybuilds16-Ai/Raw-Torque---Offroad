@@ -50,6 +50,7 @@ var deformation := Deformation.new()
 var shift_wait: = 0.0
 var paint: = Color("df642c")
 var tyre_grip: = 1.0
+var weather_grip: = 1.0
 var engine_gain: = 1.0
 var cargo_ratio: = 0.0
 var rays: Array[PhysicsRayQueryParameters3D] = []
@@ -238,7 +239,7 @@ func drive(dt: float, normals: Array):
 		var extra_rut := deformation.deform(contact[i], surface[i], absf(slip[i]), loads[i], dt)
 		var result := TyreMod.solve_wheel(
 			loads[i], u, v, spin[i], input, stopping, spec.radius, profile,
-			surface[i], tyre_grip, sink[i], extra_rut, depth[i], brake, park,
+			surface[i], tyre_grip * weather_grip, sink[i], extra_rut, depth[i], brake, park,
 			mass, forward.y, tyre_pressure_psi, dt
 		)
 		spin[i] = result.spin
