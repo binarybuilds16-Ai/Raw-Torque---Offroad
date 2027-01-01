@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — Mossgate dawn
+
+- Added an illustrated loading screen with stage progress, a short optional reveal and no forced wait after initialization.
+- Reframed the live home vehicle, added drag inspection, driver stats and navigation icons. Added garage pinch zoom, revised window reflections and extended the southern forest edge.
+- Added a full trail map with 16 selectable locations, a HUD shortcut, direction markers and independent session pins. Added engine health and low fuel or critical hull warnings.
+- Preserved save schema 7 and offline operation. ARM64 preview version code 13.
+
 ## 0.8.0 — Mossgate preview
 
 - Connected predictive terrain loading, checkpoint preloading, eviction and low-detail horizon meshes.

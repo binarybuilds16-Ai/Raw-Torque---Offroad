@@ -205,6 +205,19 @@ func scatter(chunk, cell: Vector2i):
 			trunk.shape.height = 5
 			trunk.position = at(x, d, 2)
 			chunk.add_child(trunk)
+	# Feather the forest into the southern foothills without advancing the
+	# original scatter sequence or changing any physical trunk positions.
+	if z0 in [160, 240]:
+		var edge_rng := RandomNumberGenerator.new()
+		edge_rng.seed = ring.planner.chunk_seed(cell) + 917
+		for i in 64:
+			var x := edge_rng.randf_range(x0,x0+80)
+			var d := 150. - edge_rng.randf_range(z0,z0+80)
+			if d >= -25 or margin(x,d) < 17: continue
+			if edge_rng.randf() < smoothstep(38.,108.,-d): continue
+			var factor := edge_rng.randf_range(.56,1.28)
+			var basis := Basis(Vector3.UP,edge_rng.randf()*TAU).scaled(Vector3.ONE*factor)
+			poses.append(Transform3D(basis,at(x,d,-.55)))
 	var group = Pines.batch(chunk, alpine if z0 <= -560 else tree_mesh, poses, 235)
 	if group:
 		var distant = Pines.batch(chunk, alpine_far if z0 <= -560 else distant_mesh, poses, 235)

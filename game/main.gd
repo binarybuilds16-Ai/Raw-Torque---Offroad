@@ -15,6 +15,8 @@ var message: = ""
 var timer: = 0.0
 const Fleet = preload("res://physics/fleet.gd")
 var gallery
+var waypoint := ""
+var atlas_relief: Texture2D
 var origin_screen: = "home"
 var sky_env: Environment
 var rain: = preload("res://world/weather.gd").new()
@@ -400,6 +402,7 @@ func show_screen(screen: String):
 	hud.release_all()
 	hud.zones.clear()
 	if screen in ["home", "pause"]: origin_screen = screen
+	if screen == "map" and menu.is_empty(): origin_screen = ""
 	if menu == "account": account.leave()
 	if screen == "account": account.show()
 	menu = screen

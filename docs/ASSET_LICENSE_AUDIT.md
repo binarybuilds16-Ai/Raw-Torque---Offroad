@@ -4,6 +4,7 @@ This ledger audits every bundled runtime asset in `game/` for provenance and com
 
 | Asset | Type | Source / Provenance | Commercial Clearance Status | Action Required |
 | :--- | :--- | :--- | :--- | :--- |
+| `game/art/mossgate_dawn.png` | Loading artwork | Generated with OpenAI image generation for this project, original prompt, no external reference assets | Generated media, no third-party stock licence | Review applicable usage terms and branding before commercial distribution |
 | `game/art/BarlowCondensed-ExtraBoldItalic.ttf` | Font | Barlow Condensed (SIL OFL 1.1) | Cleared (preserve license notice in `game/NOTICES.txt`) | None |
 | `game/art/BarlowCondensed-SemiBold.ttf` | Font | Barlow Condensed (SIL OFL 1.1) | Cleared (preserve license notice in `game/NOTICES.txt`) | None |
 | `game/art/forest_ground_04.jpg` | Texture | Identified as Poly Haven CC0 in project history | Pending re-verification against original download manifest | Archive source URL + checksum |

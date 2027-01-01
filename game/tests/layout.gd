@@ -92,5 +92,29 @@ func run():
 		app.action("job_"+job.id)
 		assert(app.career.target()==job.gates[0])
 		assert(app.body.cargo.visible==(job.category=="cargo_delivery"))
+	await process_frame
+	await process_frame
+	hud.press(0, hud.zones.map.get_center())
+	hud.release(0)
+	await process_frame
+	await process_frame
+	assert(app.menu == "map" and paused)
+	var before: Dictionary = app.career.save.data.duplicate(true)
+	for id in app.world.locations:
+		assert(hud.zones.has("pin_" + id))
+		hud.press(0, hud.zones["pin_" + id].get_center())
+		hud.release(0)
+		assert(app.waypoint == id)
+		var at := preload("res://ui/trail_map.gd").marker(hud.zones.atlas, app.world.locations[id])
+		assert(hud.zones.atlas.has_point(at))
+		hud.press(0, at)
+		hud.release(0)
+		assert(app.waypoint == "")
+	hud.press(0, hud.zones.pin_Summit.get_center())
+	hud.release(0)
+	hud.press(0, hud.zones.back.get_center())
+	hud.release(0)
+	assert(app.menu == "" and not paused and app.waypoint == "Summit")
+	assert(app.career.save.data == before)
 	print("LAYOUT PASSED")
 	quit()

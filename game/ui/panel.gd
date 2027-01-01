@@ -1,9 +1,10 @@
 extends Control
-const INK: = Color("111d21")
-const PALE: = Color("f6f4e9")
-const GOLD: = Color("ffb441")
+const Atlas = preload("res://ui/trail_map.gd")
+const INK: = Color("101c23")
+const PALE: = Color("f5f2e9")
+const GOLD: = Color("ffaa00")
 const MUTED: = Color("9eafa9")
-const BG: = Color("111d21e8")
+const BG: = Color("101c23e8")
 var app
 var car
 var camera
@@ -71,7 +72,10 @@ func button(id: String, msg: String, rect: Rect2, active: = false):
 			style.set_corner_radius_all(6)
 			style.bg_color = bg
 			draw_style_box(style, rect.grow(-2))
-			draw_circle(center + Vector2( - rect.size.x * 0.36, 0), 3, GOLD if not lit else INK)
+			if lit:
+				draw_rect(Rect2(rect.position.x + 5, center.y - 9, 4, 18), INK)
+			else:
+				draw_circle(center + Vector2(-rect.size.x * .36, 0), 3, GOLD, false, 1.5)
 			label(rect.position + Vector2(5, rect.size.y * 0.5 + 6), msg, 15, fg, rect.size.x)
 		return
 	draw_rect(rect, GOLD if lit else BG)
@@ -92,8 +96,8 @@ func _draw():
 		return
 	var center: = Vector2(x + 54, 72)
 	draw_circle(center, 54, BG, true, -1, true)
-	draw_arc(center, 48, 2.35, 7.08, 50, Color("607075"), 4, true)
-	draw_arc(center, 48, 2.35, 2.35 + 4.73 * car.rpm / 5600, 35, GOLD, 4, true)
+	draw_arc(center, 48, 2.35, 7.08, 50, Color("74878a"), 4, true)
+	draw_arc(center, 48, 2.35, 2.35 + 4.73 * clampf(car.rpm / 5600., 0., 1.), 35, GOLD, 4, true)
 	label(center + Vector2(-44, 5), "%02d" % roundi(car.linear_velocity.length() * (2.23694 if app.career.save.data.speedometer else 3.6)), 36, PALE, 88)
 	label(center + Vector2(-44, 26), "MPH" if app.career.save.data.speedometer else "KM/H", 12, MUTED, 88)
 	draw_style_box(info, Rect2(x + 114, 33, 154, 77))
@@ -103,6 +107,11 @@ func _draw():
 	var roll_deg := roundi(rad_to_deg(car.rotation.z))
 	label(Vector2(x + 125, 94), "%d%% HULL  %d°/%d°" % [100 - car.damage, pitch_deg, roll_deg], 12, MUTED)
 	draw_rect(Rect2(x + 176, 68, 79 * car.fuel / maxf(1.0, float(car.spec.fuel_capacity) if "fuel_capacity" in car.spec else 65.0), 4), GOLD)
+	var critical: bool = car.fuel < 5 or car.damage >= 75.
+	var status := "%d RPM   /   %d%% ENGINE" % [roundi(car.rpm), 100 - roundi(car.components.engine)]
+	if critical: status = "LOW FUEL" if car.fuel < 5 else "HULL CRITICAL"
+	draw_style_box(info, Rect2(x + 114, 110, 188, 25))
+	label(Vector2(x + 121, 128), status, 13, Color("ff8881") if critical else PALE)
 	for item in [["awd", ("6WD" if car.awd else "4WD") if car.wheel_count==6 else ("4WD" if car.awd else "2WD"), car.awd], ["low", "LOW", car.low], ["lock", "LOCK", car.locked], ["rope", "WINCH", car.anchor.is_finite()], ["descent", "HDC", car.descent]]:
 		button(item[0], item[1], Rect2(x, 138, 84, 52), item[2])
 		x += 85
@@ -157,14 +166,16 @@ func press(id: int, pos: Vector2):
 			if field.visible and field.get_global_rect().has_point(pos):
 				field.grab_focus()
 				return
-	var owner: = "view" if app.menu.is_empty() else ("spin" if app.menu == "garage" else "ignore")
+	var owner: = "view" if app.menu.is_empty() else ("spin" if app.menu in ["garage", "home"] else "ignore")
 	for zone in zones:
 		if zones[zone].has_point(pos):
 			owner = zone
 			break
 	points[id] = pos
 	fingers[id] = owner
-	if owner == "wheel": drag(id, pos)
+	if app.menu == "map" and (owner == "atlas" or owner.begins_with("pin_")):
+		Atlas.choose(app, self, owner, pos)
+	elif owner == "wheel": drag(id, pos)
 	elif owner not in ["left", "right", "gas", "brake", "view", "ignore", "spin"]: app.action(owner)
 
 func drag(id: int, pos: Vector2):
@@ -178,6 +189,14 @@ func drag(id: int, pos: Vector2):
 		else:
 			wheel_turn = clampf((pos.x - center.x) / 85, -1.0, 1.0)
 	if fingers[id] == "spin":
+		if app.menu == "home":
+			app.gallery.home_angle -= (pos.x - last.x) * .008
+			return
+		for other in fingers:
+			if other != id and fingers[other] == "spin":
+				var ratio := maxf(last.distance_to(points[other]), 8.) / maxf(pos.distance_to(points[other]), 8.)
+				app.gallery.magnification = clampf(app.gallery.magnification * ratio, .63, 1.28)
+				return
 		app.gallery.angle -= (pos.x - last.x) * 0.008
 		app.gallery.elevation = clampf(app.gallery.elevation + (pos.y - last.y) * 0.014, 0.16, 4.7)
 	if fingers[id] != "view": return
@@ -201,6 +220,8 @@ func _input(e):
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed: press(-1, e.position)
 			else: release(-1)
+		elif e.pressed and app.menu == "garage" and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			app.gallery.magnification = clampf(app.gallery.magnification * (.9 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), .63, 1.28)
 		elif e.pressed and app.menu == "": camera.zoom(0.88 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.14)
 	elif e is InputEventMouseMotion: drag(-1, e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:

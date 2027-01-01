@@ -1,9 +1,9 @@
 extends RefCounted
 const FACE = preload("res://art/BarlowCondensed-ExtraBoldItalic.ttf")
 const TEXT = preload("res://art/BarlowCondensed-SemiBold.ttf")
-const GOLD = Color("ffb032")
-const WHITE = Color("fff9eb")
-const INK = Color("10191e")
+const GOLD = Color("ffaa00")
+const WHITE = Color("f5f2e9")
+const INK = Color("101c23")
 const SOFT = Color("b2c3c6")
 const Fleet = preload("res://physics/fleet.gd")
 const Jobs = preload("res://core/jobs.gd")
@@ -26,10 +26,10 @@ static func tile(ui, id, rect: Rect2, caption: String, sub: String = "", hot: = 
 	var pos: = rect.position
 	var w: = rect.size.x
 	var h: = rect.size.y
-	var bg: = GOLD if hot else Color("14232bee")
+	var bg: = GOLD if hot else Color("20343bee")
 	var fg: = INK if hot else WHITE
 	ui.draw_colored_polygon(PackedVector2Array([pos, pos + Vector2(w, 0), pos + Vector2(w, h - 13), pos + Vector2(w - 13, h), pos + Vector2(0, h)]), bg)
-	ui.draw_rect(Rect2(pos, Vector2(w, 2)), Color("ffd884") if hot else Color("61737c"))
+	ui.draw_rect(Rect2(pos, Vector2(w, 2)), Color("ffd884") if hot else Color("74878a"))
 	var compact := h < 70 and sub != ""
 	if sub != "": text(ui, pos.x+18, pos.y+(20 if compact else 26), sub, 16, INK if hot else GOLD)
 	var font_size := 24 if compact or sub == "" else 29
@@ -38,6 +38,25 @@ static func tile(ui, id, rect: Rect2, caption: String, sub: String = "", hot: = 
 	text(ui,pos.x+18,pos.y+(h-11 if compact else (h-17 if sub!="" else h*.5+8)),caption,font_size,fg,true)
 	var tip: = pos + Vector2(w - 19, 19 if sub != "" and w < 180 else h * 0.5)
 	ui.draw_polyline(PackedVector2Array([tip + Vector2(-6, -7), tip, tip + Vector2(-6, 7)]), fg, 2.5, true)
+
+static func symbol(ui, center: Vector2, index: int):
+	ui.draw_set_transform(center)
+	match index:
+		0:
+			ui.draw_polyline(PackedVector2Array([Vector2(-19,15),Vector2(-19,-7),Vector2(0,-17),Vector2(19,-7),Vector2(19,15)]),GOLD,3,true)
+			for y in [-3,5,13]: ui.draw_line(Vector2(-12,y),Vector2(12,y),GOLD,3)
+		1:
+			ui.draw_line(Vector2(-12,-19),Vector2(-12,19),GOLD,3)
+			for row in 3:
+				for col in 4:
+					if (col+row)%2==0: ui.draw_rect(Rect2(-11+col*7,-18+row*7,7,7),GOLD)
+		2:
+			ui.draw_polyline(PackedVector2Array([Vector2(-20,-12),Vector2(-7,-18),Vector2(7,-12),Vector2(20,-18),Vector2(20,12),Vector2(7,18),Vector2(-7,12),Vector2(-20,18),Vector2(-20,-12)]),GOLD,2.5,true)
+			for side in [-1,1]: ui.draw_line(Vector2(7*side,-15+3*side),Vector2(7*side,15+3*side),GOLD,2)
+		3:
+			for y in [-6,5,16]:
+				ui.draw_polyline(PackedVector2Array([Vector2(-17,y),Vector2(0,y-10),Vector2(17,y)]),GOLD,4,true)
+	ui.draw_set_transform(Vector2.ZERO)
 
 static func menu(app, ui):
 	var p = app.career.save.data
@@ -49,26 +68,35 @@ static func menu(app, ui):
 	shade(ui)
 	if app.menu == "home":
 		for i in 3:
-			ui.draw_line(Vector2(x + 5 + i * 12, 59), Vector2(x + 14 + i * 12, 35), GOLD, 7, true)
-		text(ui, x + 53, 56, "BINARY BUILDS", 23, WHITE, true)
-		text(ui, end - 824, 56, "LV %d    /    %d COINS" % [app.Economy.level(p), p.credits], 21, GOLD)
-		tile(ui, "store", Rect2(end - 630, 21, 164, 53), "REWARDS", "", true)
-		if app.account.enabled(): tile(ui, "account", Rect2(end - 456, 21, 180, 53), "ACCOUNT")
+			ui.draw_line(Vector2(x + 5 + i * 13, 61), Vector2(x + 15 + i * 13, 35), GOLD, 8, true)
+		text(ui, x + 55, 57, "BINARY BUILDS", 24, WHITE, true)
+		var stats := "LV %d     /     %d XP     /     %d REP     /     %d COINS" % [app.Economy.level(p), p.xp, p.reputation, p.credits]
+		ui.draw_string(TEXT,Vector2(x+200,56),stats,HORIZONTAL_ALIGNMENT_CENTER,end-x-655,20,GOLD)
+		tile(ui, "store", Rect2(end - 411, 21, 136, 53), "REWARDS")
 		tile(ui, "settings", Rect2(end - 149, 21, 149, 53), "SETTINGS")
 		tile(ui, "guide", Rect2(end - 266, 21, 108, 53), "GUIDE")
-		text(ui, x, y + 177, "RAW TORQUE", 90, WHITE, true)
-		text(ui, x + 4, y + 229, "O F F R O A D", 42, GOLD, true)
-		ui.draw_rect(Rect2(x + 211, y + 216, 138, 3), GOLD)
-		text(ui, x + 3, y + 275, "Beyond Roads. Beyond Limits.", 25)
-		text(ui, x + 3, h - 266, "M O S S G A T E    /    0 1", 18, GOLD)
+		if app.account.enabled(): tile(ui, "account", Rect2(end - 151, 83, 151, 53), "ACCOUNT")
+		text(ui, x, y + 179, "RAW TORQUE", 92, WHITE, true)
+		text(ui, x + 4, y + 229, "O F F R O A D", 40, GOLD, true)
+		ui.draw_rect(Rect2(x + 211, y + 215, 180, 4), GOLD)
+		text(ui, x + 3, y + 271, "Beyond Roads. Beyond Limits.", 24)
+		text(ui, x + 3, h - 263, "MOSSGATE RIDGE    /    " + p.pad.to_upper(), 19, GOLD)
 		var active: bool = p.job != ""
-		tile(ui, "pause", Rect2(x, h - 243, 339, 88), "CONTINUE" if active else "FREE ROAM", app.Catalog.route(p.job).name.to_upper() if active else "EXPLORE THE RIDGE", true)
-		var col: = (end - x - 36) / 4
+		tile(ui, "pause", Rect2(x, h - 243, 348, 88), "CONTINUE" if active else "FREE ROAM", app.Catalog.route(p.job).name.to_upper() if active else "EXPLORE THE RIDGE", true)
+		ui.draw_string(TEXT,Vector2(end - 320,h-146),"DRAG TO INSPECT",HORIZONTAL_ALIGNMENT_RIGHT,320,18,WHITE)
+		var ids := ["garage", "missions", "map", "career"]
+		var headings := ["GARAGE", "CHALLENGES", "TRAIL MAP", "CAREER"]
+		var notes := [Fleet.NAMES[p.vehicle].to_upper() + ("  /  6×6" if app.car.wheel_count == 6 else ""), "%d CONTRACTS" % (Jobs.ROUTES.size()+app.Catalog.VERTICAL_SLICE_10.size()), "%d DISCOVERIES" % p.found.size(), "%d COMPLETE" % p.done.size()]
+		var col := (end - x) / 4.
+		ui.draw_rect(Rect2(x,h-120,end-x,92), Color("101c23ed"))
+		ui.draw_rect(Rect2(x,h-120,end-x,2), Color("74878a"))
 		for i in 4:
-			var ids: = ["garage", "missions", "map", "career"]
-			var headings: = ["GARAGE", "CHALLENGES", "TRAIL MAP", "CAREER"]
-			var notes: = [Fleet.NAMES[p.vehicle].to_upper() + ("  /  6×6" if app.car.wheel_count == 6 else ""), "%d CONTRACTS" % (Jobs.ROUTES.size()+app.Catalog.VERTICAL_SLICE_10.size()), "%d DISCOVERIES" % p.found.size(), "%d COMPLETE" % p.done.size()]
-			tile(ui, ids[i], Rect2(x + i * (col + 12), h - 125, col, 89), headings[i], notes[i])
+			var left := x + i * col
+			ui.zones[ids[i]] = Rect2(left,h-120,col,92)
+			if i: ui.draw_rect(Rect2(left,h-102,1,55),Color("49606a"))
+			symbol(ui, Vector2(left+39,h-74), i)
+			text(ui, left+78, h-79, notes[i], 17, SOFT)
+			text(ui, left+78, h-48, headings[i], 28, WHITE, true)
 	elif app.menu == "garage":
 		text(ui, x, y + 35, "BINARY BUILDS   /   VEHICLE BAY", 19, GOLD)
 		text(ui, x, y + 107, Fleet.NAMES[p.vehicle].to_upper(), 49 if p.vehicle >= 4 else 77, WHITE, true)
@@ -96,6 +124,7 @@ static func menu(app, ui):
 		tile(ui,"parts",Rect2(x+343,y+594,180,55),"UPGRADES")
 		if app.body.mud > 0.001: tile(ui, "wash", Rect2(end - 567, y + 7, 164, 52), "WASH", "", true)
 		tile(ui, "studio", Rect2(end - 391, y + 7, 188, 52), "LIGHT  /  "+["NEUTRAL","ICE","SUNSET"][app.gallery.bay.lighting])
+		text(ui, end - 250, y + 85, "DRAG TO ORBIT    /    PINCH TO ZOOM", 17, WHITE)
 		tile(ui, "rotate", Rect2(end - 191, y + 7, 191, 52), "ROTATE VIEW")
 	else:
 		text(ui, x, y + 38, "RAW TORQUE    /    DRIVER LOG", 19, GOLD)

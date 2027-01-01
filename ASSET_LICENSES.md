@@ -9,3 +9,5 @@ The Lighting Lab archive has its own provenance notes.
 The 0.6.0 studio, deck, coilovers, lamp glow and shaft effects are generated from project code and shaders. This pass adds no third-party media. Studio screenshots show the recovered vehicle assets.
 
 The 0.8.0 birch, river, bridge detailing, tread marks, lodge additions and Atlas trim are generated in project code. No third-party media was added. The Mossgate bridge screenshot uses existing recovered materials and wheel assets.
+
+The 0.9.0 loading illustration in game/art/mossgate_dawn.png was generated for Raw Torque using OpenAI image generation from a text description of an orange expedition SUV at sunrise. It is static promotional artwork. The navigation symbols use native Godot drawing commands. The screenshots in docs/preview09 are software-rendered game captures.

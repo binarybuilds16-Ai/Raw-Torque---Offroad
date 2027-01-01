@@ -1,5 +1,13 @@
 # Raw Torque : Offroad 2.0 — Development Progress
 
+## 0.9.0 · Presentation and navigation
+
+- The boot screen now uses a compressed illustration. Progress is weighted across loaded assets, terrain generation and final setup. Skip affects presentation only. The mandatory 2.85-second hold is gone. A separate cold-start check verified monotonic progress, input restoration and arrival at Home with reduced motion both on and off.
+- Home uses the selected vehicle, a lower orbit, profile statistics and new navigation symbols. Drag to rotate even with idle motion disabled. Garage accepts pinch and mouse wheel zoom. The glass shader varies the reflected skyline. A separate random stream adds instanced trees near the southern forest edge without changing existing trunk collisions.
+- The trail map projects the two routes, river, terrain heights, recovery point and all 16 locations. Tap a marker, label or destination row to toggle a session pin. The minimap opens the paused atlas and Back resumes driving. The layout suite checks marker selection and clearing, pause state and unchanged career data during a contract.
+- Godot 4.8 stable passed all five suites with zero error lines on an isolated run. One concurrent software-rendering run hit the startup test frame limit. Recheck this under load on target hardware. See the [comparison](preview09/README.md) for software renders. The standard ARM64 debug APK grew from 39,819,248 to 40,188,236 bytes. Device FPS, energy use, touch comfort and update installation still need physical Android testing.
+- Next work includes avoiding 3D rendering behind the map, measuring the first atlas open on a budget phone and checking camera clearance during home inspection away from the garage. The map pins show straight-line distance and do not plan a driving route.
+
 ## 0.8.0 · Mossgate terrain and scenery
 
 - Phases 5 and 8 are in integration. The 130-cell map now retains coarse non-colliding terrain for the horizon and creates detailed terrain, tree groups and collision meshes around the player. The planner covers a 7 × 7 neighborhood plus velocity lookahead. The 3 × 3 safety area is built immediately, including during recovery. Other missing cells load one per physics tick. Coordinate seeds keep groves stable across eviction. Graphics changes propagate to existing and new tree groups.

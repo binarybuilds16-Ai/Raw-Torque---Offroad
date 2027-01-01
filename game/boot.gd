@@ -45,15 +45,14 @@ func _ready():
 	game.hud.set_process_input(false)
 	intro.progress = 1
 	intro.stage = "READY"
-	while intro.elapsed < 2.85 and not skip and not intro.still:
-		await get_tree().process_frame
-	if not intro.still:
+	if not intro.still and not skip:
 		var fade: = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		fade.tween_property(intro, "modulate:a", 0.0, 0.36)
+		fade.tween_property(intro, "modulate:a", 0.0, 0.22)
 		await fade.finished
 	game.hud.set_process_input(true)
 	active = false
 	layer.queue_free()
+	intro = null
 	set_process_input(false)
 
 func fail():
